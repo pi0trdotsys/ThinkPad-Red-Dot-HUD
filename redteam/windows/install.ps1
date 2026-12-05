@@ -16,5 +16,6 @@ Put "$here\terminal\settings.json" "$env:LOCALAPPDATA\Packages\Microsoft.Windows
 $rt = "$home_\RedTeam"; New-Item -ItemType Directory -Force -Path $rt | Out-Null
 Copy-Item "$here\scripts\*" $rt -Recurse -Force
 pwsh -NoProfile -File "$rt\scale-skins.ps1" -Scale 1.5
+"PowerShell: pwsh -File $here\powershell\install-powershell.ps1"
 "Dalej: Rainmeter -> aktywuj RedTeam\Fetch, Top, Sys; tapeta: $rt\wallpaper.png; ekran blokady: powershell.exe -File $rt\set-lockscreen.ps1"
 "Czcionka: JetBrainsMono Nerd Font (instalacja per-user), komorebi + whkd: winget install LGUG2Z.komorebi LGUG2Z.whkd"

@@ -19,3 +19,10 @@ Skiny Rainmeter dzialaja na zywo (dane odswiezane co sekunde).
 ![status](docs/screenshots/sys.png)
 
 Tapeta: [`windows/scripts/wallpaper.png`](windows/scripts/wallpaper.png)
+
+## PowerShell (odpowiednik zsh z Debiana)
+
+`windows/powershell/` — wspolny profil dla pwsh 7 i Windows PowerShell 5.1: starship z ta sama paleta i naglowkiem
+`IP | pub | ping | vpn` (cache odswiezany w tle), fastfetch w pierwszej powloce okna, zoxide (`z`, `zi`), Ctrl+R przez fzf,
+predykcja historii i kolory PSReadLine w palecie ThinkPad, aliasy `ll`, `gs`, `gl`, `..`, `e`.
+Instalacja: `pwsh -File windows\powershell\install-powershell.ps1`. Wylaczenie powitania: `$env:RT_NO_FETCH = 1`.

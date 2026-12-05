@@ -23,7 +23,7 @@ amber = "#FFB000"
 show_always = true
 style_user = "bold red"
 style_root = "bold hot"
-format = "[$user]($style_user)[@](dim)"
+format = "[$user]($style)[@](dim)"
 
 [hostname]
 ssh_only = false
