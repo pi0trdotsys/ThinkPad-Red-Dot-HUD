@@ -1,0 +1,5 @@
+*.bak*
+*.log
+*pass*
+*token*
+windows/scripts/defender-paths.txt

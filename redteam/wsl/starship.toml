@@ -1,0 +1,83 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+# RED TEAM — druga linia promptu (nagłówek z IP/ping/vpn rysuje ~/.zshrc)
+
+add_newline = false
+palette = "redteam"
+command_timeout = 500
+
+format = """
+[╰─](dim)$username$hostname$directory$git_branch$git_status$python$nodejs$rust$docker_context$cmd_duration
+$character"""
+
+right_format = "$time"
+
+[palettes.redteam]
+red   = "#E2231A"
+hot   = "#FF2A1F"
+dim   = "#7A1210"
+bone  = "#D9D9D9"
+grey  = "#6B6B6B"
+amber = "#FFB000"
+
+[username]
+show_always = true
+style_user = "bold red"
+style_root = "bold hot"
+format = "[$user]($style_user)[@](dim)"
+
+[hostname]
+ssh_only = false
+style = "bold bone"
+format = "[$hostname]($style) "
+
+[directory]
+style = "bold hot"
+truncation_length = 3
+truncation_symbol = "…/"
+read_only = " "
+format = '[\[](dim)[$path]($style)[$read_only](amber)[\]](dim) '
+
+[git_branch]
+symbol = " "
+style = "bold bone"
+format = "[$symbol$branch]($style) "
+
+[git_status]
+style = "bold amber"
+format = '([$all_status$ahead_behind]($style) )'
+
+[python]
+symbol = " "
+style = "grey"
+format = '[$symbol($version )]($style)'
+
+[nodejs]
+symbol = " "
+style = "grey"
+format = '[$symbol($version )]($style)'
+
+[rust]
+symbol = " "
+style = "grey"
+format = '[$symbol($version )]($style)'
+
+[docker_context]
+symbol = " "
+style = "grey"
+format = '[$symbol$context]($style) '
+
+[cmd_duration]
+min_time = 2000
+style = "amber"
+format = "[⏱ $duration]($style) "
+
+[time]
+disabled = false
+time_format = "%H:%M:%S"
+style = "dim"
+format = "[$time]($style)"
+
+[character]
+success_symbol = "[❯](bold red)"
+error_symbol = "[✖](bold hot)"
+vimcmd_symbol = "[❮](bold amber)"

@@ -1,0 +1,104 @@
+# ~/.zshrc  —  RED TEAM / ThinkPad T14s
+# Paleta: #E2231A (TrackPoint red)  #FF2A1F (alarm)  #7A1210 (ramki)  #D9D9D9 (tekst)  #FFB000 (ostrzeżenia)
+
+export PATH="$HOME/.local/bin:$HOME/.bun/bin:$PATH"
+export BUN_INSTALL="$HOME/.bun"
+export EDITOR=nvim
+export LANG=C.UTF-8
+
+# --- historia ---------------------------------------------------------------
+HISTFILE=~/.zsh_history
+HISTSIZE=50000
+SAVEHIST=50000
+setopt HIST_IGNORE_ALL_DUPS HIST_REDUCE_BLANKS SHARE_HISTORY INC_APPEND_HISTORY
+setopt AUTO_CD INTERACTIVE_COMMENTS NO_BEEP
+
+# --- uzupełnianie -----------------------------------------------------------
+autoload -Uz compinit && compinit -C
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+bindkey -e
+bindkey '^[[A' history-search-backward
+bindkey '^[[B' history-search-forward
+
+# --- aliasy -----------------------------------------------------------------
+alias ls='ls --color=auto -h'
+alias ll='ls -lAh'
+alias grep='grep --color=auto'
+alias ..='cd ..'
+alias ...='cd ../..'
+alias gs='git status -sb'
+alias gl='git log --oneline --graph --decorate -20'
+alias e='explorer.exe .'        # otwórz bieżący katalog w Eksploratorze
+alias clip='clip.exe'
+
+# --- fzf (czerwony) ---------------------------------------------------------
+export FZF_DEFAULT_OPTS="--height=40% --layout=reverse --border \
+  --color=bg+:#1a0a0a,fg:#d9d9d9,fg+:#ffffff,hl:#e2231a,hl+:#ff2a1f \
+  --color=pointer:#e2231a,prompt:#e2231a,info:#7a1210,border:#7a1210,marker:#ffb000,spinner:#e2231a"
+command -v fzf >/dev/null 2>&1 && source <(fzf --zsh 2>/dev/null)
+
+# --- nvm ładowany leniwie (szybki start powłoki) ----------------------------
+export NVM_DIR="$HOME/.nvm"
+__nvm_lazy() {
+  unset -f nvm node npm npx 2>/dev/null
+  [[ -s "$NVM_DIR/nvm.sh" ]] && source "$NVM_DIR/nvm.sh"
+}
+for __c in nvm node npm npx; do
+  eval "$__c() { __nvm_lazy; $__c \"\$@\"; }"
+done
+unset __c
+
+# --- nagłówek statusu: IP | pub | ping | vpn (z cache, odświeżany w tle) ----
+zmodload zsh/nearcolor 2>/dev/null
+__qs_cache="${XDG_CACHE_HOME:-$HOME/.cache}/qs-status"
+__qs_ttl=30
+
+__qs_refresh() {
+  local priv pub pg vpn
+  priv=$(hostname -I 2>/dev/null | awk '{print $1}'); [[ -z $priv ]] && priv="n/a"
+  pub=$(curl -s --max-time 2 https://ifconfig.me 2>/dev/null); [[ -z $pub ]] && pub="offline"
+  pg=$(ping -c 1 -W 1 1.1.1.1 2>/dev/null | grep -oP 'time=\K[0-9.]+'); [[ -z $pg ]] && pg="—"
+  vpn=off
+  if command -v tailscale >/dev/null 2>&1 \
+     && tailscale status --json 2>/dev/null | grep -q '"BackendState":"Running"'; then vpn=TS; fi
+  echo "$priv|$pub|$pg|$vpn" >| "$__qs_cache"
+}
+
+__qs_header() {
+  mkdir -p "${__qs_cache:h}"
+  local mtime=0
+  [[ -f $__qs_cache ]] && mtime=$(stat -c %Y "$__qs_cache" 2>/dev/null || echo 0)
+  if [[ ! -s $__qs_cache ]]; then
+    __qs_refresh                                    # pierwszy raz: synchronicznie
+  elif (( EPOCHSECONDS - mtime >= __qs_ttl )); then
+    { __qs_refresh &! } 2>/dev/null                 # potem w tle, bez opóźnienia promptu
+  fi
+  local priv pub pg vpn
+  IFS='|' read -r priv pub pg vpn < "$__qs_cache" 2>/dev/null
+  print -P "%F{#7A1210}╭─[%F{#D9D9D9}${priv}%F{#7A1210}]─[pub:%F{#FF2A1F}${pub}%F{#7A1210}]─[ping:%F{#FFB000}${pg}ms%F{#7A1210}]─[vpn:%F{#E2231A}${vpn}%F{#7A1210}]%f"
+}
+autoload -Uz add-zsh-hook
+add-zsh-hook precmd __qs_header
+
+# --- wtyczki (jeśli zainstalowane z apt) ------------------------------------
+for __p in /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+           /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh; do
+  [[ -r $__p ]] && source "$__p"
+done
+unset __p
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#7A1210'
+
+# --- prompt (starship, linia 2) ---------------------------------------------
+command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh)"   # z <fragment>, zi = interaktywnie
+command -v starship >/dev/null 2>&1 && eval "$(starship init zsh)"
+
+# --- powitanie: tylko w pierwszej, nie-tmuxowej powłoce ---------------------
+if [[ -o interactive && $SHLVL -eq 1 && -z $TMUX ]] && command -v fastfetch >/dev/null 2>&1; then
+  fastfetch
+fi
+
+# --- ssh-agent (systemd --user, socket aktywowany przez Debiana) ---------------
+# Passphrase podajesz raz na sesje WSL, dalej klucz siedzi w agencie (AddKeysToAgent w ~/.ssh/config).
+[ -S "$XDG_RUNTIME_DIR/openssh_agent" ] && export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/openssh_agent"

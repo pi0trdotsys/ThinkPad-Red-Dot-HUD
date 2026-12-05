@@ -1,0 +1,148 @@
+{
+  "$help": "https://aka.ms/terminal-documentation",
+  "$schema": "https://aka.ms/terminal-profiles-schema",
+  "actions": [
+    {
+      "command": {
+        "action": "globalSummon",
+        "name": "_quake",
+        "dropdownDuration": 200,
+        "monitor": "toMouse",
+        "toggleVisibility": true,
+        "desktop": "any"
+      },
+      "id": "User.quake"
+    }
+  ],
+  "copyFormatting": "none",
+  "copyOnSelect": false,
+  "defaultProfile": "{61c54bbd-c2c6-5271-96e7-009a87ff44bf}",
+  "disableAnimations": true,
+  "keybindings": [
+    {
+      "id": "Terminal.CopyToClipboard",
+      "keys": "ctrl+c"
+    },
+    {
+      "id": "Terminal.PasteFromClipboard",
+      "keys": "ctrl+v"
+    },
+    {
+      "id": "Terminal.DuplicatePaneAuto",
+      "keys": "alt+shift+d"
+    },
+    {
+      "id": "User.quake",
+      "keys": "win+`"
+    }
+  ],
+  "newTabMenu": [
+    {
+      "type": "remainingProfiles"
+    }
+  ],
+  "profiles": {
+    "defaults": {
+      "colorScheme": "Red Facet",
+      "cursorShape": "bar",
+      "font": {
+        "face": "JetBrainsMono Nerd Font Mono",
+        "size": 11
+      },
+      "opacity": 100,
+      "padding": "8, 6",
+      "useAcrylic": false
+    },
+    "list": [
+      {
+        "commandline": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "guid": "{61c54bbd-c2c6-5271-96e7-009a87ff44bf}",
+        "hidden": false,
+        "name": "Windows PowerShell"
+      },
+      {
+        "commandline": "%SystemRoot%\\System32\\cmd.exe",
+        "guid": "{0caa0dad-35be-5f56-a8ff-afceeeaa6101}",
+        "hidden": false,
+        "name": "Command Prompt"
+      },
+      {
+        "guid": "{b453ae62-4e3d-5e58-b989-0a998ec441b8}",
+        "hidden": false,
+        "name": "Azure Cloud Shell",
+        "source": "Windows.Terminal.Azure"
+      },
+      {
+        "guid": "{574e775e-4f2a-5b96-ac1e-a2962a402336}",
+        "hidden": false,
+        "name": "PowerShell",
+        "source": "Windows.Terminal.PowershellCore"
+      },
+      {
+        "commandline": "wsl.exe -d Debian --cd ~ -- zsh -l",
+        "guid": "{58ad8b0c-3ef8-5f4d-bc6f-13e4c00f2530}",
+        "hidden": false,
+        "name": "Debian",
+        "source": "Windows.Terminal.Wsl"
+      },
+      {
+        "commandline": "wsl.exe -d Debian --cd ~ -- zsh -l",
+        "cursorShape": "filledBox",
+        "experimental.retroTerminalEffect": true,
+        "guid": "{7e3c1a52-9b8f-4d21-a6c4-52d0e1f4b9aa}",
+        "hidden": false,
+        "name": "Debian CRT",
+        "tabTitle": "RED TEAM"
+      }
+    ]
+  },
+  "schemes": [
+    {
+      "background": "#120A0D",
+      "black": "#2B1A21",
+      "blue": "#6F8FE0",
+      "brightBlack": "#6B545B",
+      "brightBlue": "#8EA9F2",
+      "brightCyan": "#86DADF",
+      "brightGreen": "#8FD9A6",
+      "brightPurple": "#CD9BEB",
+      "brightRed": "#FF5468",
+      "brightWhite": "#FFF4F6",
+      "brightYellow": "#F2CB7C",
+      "cursorColor": "#FF3B52",
+      "cyan": "#5FC4C9",
+      "foreground": "#E6D9DC",
+      "green": "#6FBF8A",
+      "name": "Red Facet",
+      "purple": "#B37FD6",
+      "red": "#E8283E",
+      "selectionBackground": "#5A1522",
+      "white": "#D9CDD0",
+      "yellow": "#E3B65F"
+    }
+  ],
+  "theme": "redFacet",
+  "themes": [
+    {
+      "name": "redFacet",
+      "tab": {
+        "background": "#1A0A0FFF",
+        "iconStyle": "default",
+        "showCloseButton": "hover",
+        "unfocusedBackground": "#0E0709FF"
+      },
+      "tabRow": {
+        "background": "#0E0709FF",
+        "unfocusedBackground": "#0A0507FF"
+      },
+      "window": {
+        "applicationTheme": "dark",
+        "experimental.rainbowFrame": false,
+        "frame": null,
+        "unfocusedFrame": null,
+        "useMica": false
+      }
+    }
+  ],
+  "useAcrylicInTabRow": false
+}

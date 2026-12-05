@@ -1,0 +1,2 @@
+# jeden katalog na linie, np.
+# C:\Users\you\projects\my-app

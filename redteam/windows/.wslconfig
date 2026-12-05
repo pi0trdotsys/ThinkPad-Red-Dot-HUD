@@ -1,0 +1,17 @@
+[wsl2]
+# Ryzen 7 PRO 4750U (16 wątków) + 16 GB RAM: zostaw Windowsowi ok. 7 GB i 4 wątki
+memory=9GB
+processors=12
+swap=4GB
+
+# localhost działa w obie strony, lepsze VPN/proxy/DNS
+networkingMode=mirrored
+dnsTunneling=true
+autoProxy=true
+
+[experimental]
+# Oddawaj RAM Windowsowi zamiast trzymać cache Linuksa w nieskończoność
+autoMemoryReclaim=gradual
+# Nowe dyski VHDX będą sparse (istniejące kompaktuje compact-wsl-disks.ps1)
+sparseVhd=true
+hostAddressLoopback=true
