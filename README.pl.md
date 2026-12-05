@@ -44,4 +44,4 @@ Aktywny
 
 ## Licencja
 
-MIT — zob. [LICENSE](LICENSE)
+MIT - zob. [LICENSE](LICENSE)
