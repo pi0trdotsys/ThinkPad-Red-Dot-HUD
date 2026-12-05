@@ -1,0 +1,10 @@
+# Logs and local state
+*.log
+*.tmp
+*.bak
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
