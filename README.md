@@ -1,26 +1,47 @@
-# thinkpad-red-dot-hud
+# ThinkPad Red Dot HUD (ThinkPad-Red-Dot-HUD)
 
-Czerwono-czarny, surowy wyglad dla ThinkPada: Rainmeter, Windows Terminal, WSL (zsh + starship + fastfetch + tmux) i tiling komorebi. Kolor przewodni: ThinkPad red `#E2231A`.
+**Red-and-black Rainmeter HUD skins for ThinkPad · Czerwono-czarne skiny HUD Rainmeter dla ThinkPada**
 
-## Dwa pokolenia
+🇬🇧 English · [🇵🇱 Polski](README.pl.md)
 
-| Katalog / pliki | Co to jest |
-|---|---|
-| `RedDotHUD.ini`, `ThinkPadRedBlack.ini`, `README.txt` | v1: skiny HUD "Stark-style" (radialne wskazniki, zegar, pogoda) |
-| `redteam/` | v2: terminalowy wyglad na zywo (fastfetch, htop, status systemu), cale srodowisko do odtworzenia |
+[![License](https://img.shields.io/github/license/pi0trdotsys/ThinkPad-Red-Dot-HUD)](LICENSE)
 
-## redteam/
+A raw red-and-black look for a ThinkPad: Rainmeter, Windows Terminal, WSL (zsh + starship + fastfetch + tmux) and komorebi tiling. Signature colour: ThinkPad red `#E2231A`.
 
-    windows/   komorebi + whkd, Windows Terminal (quake: Win+`), .wslconfig, skiny Rainmeter (zrodla w scripts/skin-base), skrypty
-    wsl/       zshrc, starship, fastfetch, tmux, zoxide, instalator docker-ce
-
-Odtworzenie: `pwsh -File redteam\windows\install.ps1`, potem w Debianie `bash redteam/wsl/install.sh`.
-
-Skiny Rainmeter v2 (Fetch, Top, Sys) sa zapisane w skali 1x i skalowane skryptem `scale-skins.ps1` (domyslnie 150% DPI). Skrypty wymagajace admina (Defender, docker-ce) niczego nie robia po cichu.
-Sciezki w skryptach zakladaja uzytkownika `piotr`; dostosuj je do siebie.
-
-## Zrzuty (v2, na zywo)
+## Screenshots (v2, live)
 
 ![fastfetch](redteam/docs/screenshots/fetch.png)
 ![htop](redteam/docs/screenshots/top.png)
 ![status](redteam/docs/screenshots/sys.png)
+
+## Features
+
+Two generations live in this repo:
+
+| Directory / files | What it is |
+|---|---|
+| `RedDotHUD.ini`, `ThinkPadRedBlack.ini`, `README.txt` | v1: "Stark-style" HUD skins (radial gauges, clock, weather) |
+| `redteam/` | v2: live terminal-style look (fastfetch, htop, system status), a whole environment you can recreate |
+
+- `redteam/windows/`: komorebi + whkd, Windows Terminal (quake mode: Win+`), `.wslconfig`, Rainmeter skins (sources in `scripts/skin-base`), scripts
+- `redteam/wsl/`: zshrc, starship, fastfetch, tmux, zoxide, docker-ce installer
+- v2 Rainmeter skins (Fetch, Top, Sys) are stored at 1x scale and scaled by the `scale-skins.ps1` script (default 150% DPI)
+
+## Tech stack
+
+Rainmeter, Windows Terminal, PowerShell scripts, WSL (Debian) with zsh, starship, fastfetch, tmux and zoxide, komorebi + whkd.
+
+## Getting started
+
+- v1 skins: see the (Polish) instructions in `README.txt`; copy `RedDotHUD.ini` (or the simpler `ThinkPadRedBlack.ini`) into a skin folder in Rainmeter.
+- v2 environment: run `pwsh -File redteam\windows\install.ps1`, then in Debian `bash redteam/wsl/install.sh`.
+
+Scripts that need admin rights (Defender, docker-ce) do nothing silently. Paths in the scripts assume the user `piotr`; adjust them to your own.
+
+## Project status
+
+Active
+
+## License
+
+MIT — see [LICENSE](LICENSE)
