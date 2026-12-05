@@ -92,6 +92,7 @@ ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#7A1210'
 
 # --- prompt (starship, linia 2) ---------------------------------------------
 command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh)"   # z <fragment>, zi = interaktywnie
+command -v atuin >/dev/null 2>&1 && eval "$(atuin init zsh --disable-up-arrow)"   # Ctrl+R = atuin (strzalka w gore bez zmian)
 command -v starship >/dev/null 2>&1 && eval "$(starship init zsh)"
 
 # --- powitanie: tylko w pierwszej, nie-tmuxowej powłoce ---------------------

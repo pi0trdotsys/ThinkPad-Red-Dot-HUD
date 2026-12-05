@@ -1,0 +1,12 @@
+[theme]
+name = "redteam"
+
+[colors]
+AlertInfo = "#E2231A"
+AlertWarn = "#FFB000"
+AlertError = "#FF2A1F"
+Annotation = "#7A1210"
+Base = "#D9D9D9"
+Guidance = "#6B6B6B"
+Important = "#FF2A1F"
+Title = "#E2231A"

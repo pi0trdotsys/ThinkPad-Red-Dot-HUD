@@ -1,0 +1,13 @@
+# atuin: historia polecen w SQLite, lokalnie (bez synchronizacji, bez konta)
+auto_sync = false
+update_check = false
+search_mode = "fuzzy"
+filter_mode = "global"      # Ctrl+R przeszukuje wszystko; Ctrl+R ponownie przelacza filtr
+style = "compact"
+inline_height = 20
+show_preview = true
+enter_accept = false        # Enter wkleja polecenie do edycji, Tab/Shift+Enter dzialaja jak w dokumentacji
+secrets_filter = true       # nie zapisuje linii wygladajacych na tokeny/hasla
+
+[theme]
+name = "redteam"
