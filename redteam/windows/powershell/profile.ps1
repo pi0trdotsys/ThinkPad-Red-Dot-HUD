@@ -14,6 +14,10 @@ $e = [char]27
 # --- fzf (czerwony, jak w zsh) ------------------------------------------------
 $env:FZF_DEFAULT_OPTS = '--height=40% --layout=reverse --border --color=bg+:#1a0a0a,fg:#d9d9d9,fg+:#ffffff,hl:#e2231a,hl+:#ff2a1f --color=pointer:#e2231a,prompt:#e2231a,info:#7a1210,border:#7a1210,marker:#ffb000,spinner:#e2231a'
 
+# --- bat i fd (jak w Debianie): fd jako zrodlo plikow dla fzf, bat z motywem terminala ---
+if (Get-Command bat -ErrorAction SilentlyContinue) { $env:BAT_THEME = 'ansi' }
+if (Get-Command fd -ErrorAction SilentlyContinue) { $env:FZF_DEFAULT_COMMAND = 'fd --type f --hidden --exclude .git'; $env:FZF_CTRL_T_COMMAND = $env:FZF_DEFAULT_COMMAND }
+
 # --- aliasy (te same nazwy co w zsh) ------------------------------------------
 Remove-Item Alias:gl -Force -ErrorAction SilentlyContinue   # gl = Get-Location, przeslania funkcje
 function ..   { Set-Location .. }

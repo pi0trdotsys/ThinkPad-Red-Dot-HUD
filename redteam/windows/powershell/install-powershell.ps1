@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 
 # 1) narzedzia (winget, portable, hash weryfikowany przez winget)
-foreach ($p in @(@{ cmd = 'starship'; id = 'Starship.Starship' }, @{ cmd = 'fastfetch'; id = 'Fastfetch-cli.Fastfetch' }, @{ cmd = 'zoxide'; id = 'ajeetdsouza.zoxide' })) {
+foreach ($p in @(@{ cmd = 'starship'; id = 'Starship.Starship' }, @{ cmd = 'fastfetch'; id = 'Fastfetch-cli.Fastfetch' }, @{ cmd = 'zoxide'; id = 'ajeetdsouza.zoxide' }, @{ cmd = 'bat'; id = 'sharkdp.bat' }, @{ cmd = 'fd'; id = 'sharkdp.fd' })) {
     if (-not (Get-Command $p.cmd -ErrorAction SilentlyContinue)) {
         "instaluje $($p.id)"
         winget install --id $p.id -e --silent --accept-package-agreements --accept-source-agreements
