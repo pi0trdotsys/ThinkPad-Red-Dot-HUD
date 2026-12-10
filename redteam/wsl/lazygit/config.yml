@@ -1,0 +1,16 @@
+# lazygit: Red Facet
+gui:
+  nerdFontsVersion: "3"
+  theme:
+    activeBorderColor: ['#FF5468', 'bold']
+    inactiveBorderColor: ['#6B545B']
+    searchingActiveBorderColor: ['#F2CB7C', 'bold']
+    optionsTextColor: ['#8EA9F2']
+    selectedLineBgColor: ['#5A1522']
+    inactiveViewSelectedLineBgColor: ['#2B1A21']
+    cherryPickedCommitFgColor: ['#FF5468']
+    cherryPickedCommitBgColor: ['#5FC4C9']
+    markedBaseCommitFgColor: ['#F2CB7C']
+    markedBaseCommitBgColor: ['#2B1A21']
+    unstagedChangesColor: ['#E8283E']
+    defaultFgColor: ['#E6D9DC']

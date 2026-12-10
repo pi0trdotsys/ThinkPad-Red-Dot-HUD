@@ -35,8 +35,8 @@ alias clip='clip.exe'
 
 # --- fzf (czerwony) ---------------------------------------------------------
 export FZF_DEFAULT_OPTS="--height=40% --layout=reverse --border \
-  --color=bg+:#1a0a0a,fg:#d9d9d9,fg+:#ffffff,hl:#e2231a,hl+:#ff2a1f \
-  --color=pointer:#e2231a,prompt:#e2231a,info:#7a1210,border:#7a1210,marker:#ffb000,spinner:#e2231a"
+  --color=bg+:#2B1A21,bg:#120A0D,fg:#E6D9DC,fg+:#FFF4F6,hl:#FF5468,hl+:#FF5468,gutter:#120A0D \
+  --color=pointer:#FF3B52,prompt:#E8283E,info:#6B545B,border:#5A1522,marker:#F2CB7C,spinner:#5FC4C9,header:#B37FD6"
 command -v fzf >/dev/null 2>&1 && source <(fzf --zsh 2>/dev/null)
 
 # --- nvm ładowany leniwie (szybki start powłoki) ----------------------------
@@ -88,7 +88,7 @@ for __p in /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
   [[ -r $__p ]] && source "$__p"
 done
 unset __p
-ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#7A1210'
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#6B545B'
 
 # --- prompt (starship, linia 2) ---------------------------------------------
 command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh)"   # z <fragment>, zi = interaktywnie
@@ -103,3 +103,15 @@ fi
 # --- ssh-agent (systemd --user, socket aktywowany przez Debiana) ---------------
 # Passphrase podajesz raz na sesje WSL, dalej klucz siedzi w agencie (AddKeysToAgent w ~/.ssh/config).
 [ -S "$XDG_RUNTIME_DIR/openssh_agent" ] && export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/openssh_agent"
+
+# >>> redfacet >>>
+# Paleta Red Facet (jak w Windows Terminal i VS Code)
+export BAT_THEME="ansi"                      # bat uzywa kolorow ANSI terminala = Red Facet
+if command -v eza >/dev/null 2>&1; then
+  export EZA_COLORS="di=38;2;255;84;104:ex=38;2;143;217;166:ln=38;2;134;218;223:uu=38;2;242;203;124:gu=38;2;242;203;124:da=38;2;107;84;91:sn=38;2;143;217;166:ga=38;2;143;217;166:gm=38;2;242;203;124:gd=38;2;255;84;104"
+  alias ls='eza --icons --group-directories-first'
+  alias ll='eza -lah --icons --git --group-directories-first'
+  alias la='eza -a --icons --group-directories-first'
+  alias lt='eza --tree --level=2 --icons'
+fi
+# <<< redfacet <<<

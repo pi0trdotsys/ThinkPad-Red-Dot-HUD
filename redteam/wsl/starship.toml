@@ -12,12 +12,12 @@ $character"""
 right_format = "$time"
 
 [palettes.redteam]
-red   = "#E2231A"
-hot   = "#FF2A1F"
-dim   = "#7A1210"
-bone  = "#D9D9D9"
-grey  = "#6B6B6B"
-amber = "#FFB000"
+red   = "#E8283E"
+hot   = "#FF5468"
+dim   = "#6B545B"
+bone  = "#E6D9DC"
+grey  = "#6B545B"
+amber = "#F2CB7C"
 
 [username]
 show_always = true

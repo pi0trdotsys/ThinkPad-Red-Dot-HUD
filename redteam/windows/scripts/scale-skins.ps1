@@ -7,22 +7,25 @@ $inv  = [Globalization.CultureInfo]::InvariantCulture
 $base = Join-Path $PSScriptRoot 'skin-base'
 $skins = 'C:\Users\piotr\OneDrive\Dokumenty\Rainmeter\Skins\RedTeam'
 
-function Sc([double]$v) { [string][math]::Round($v * $Scale) }
+function ScaleN([double]$v) { [string][math]::Round($v * $Scale) }
 function Num([string]$t) { [double]::Parse($t, $inv) }
 
 function Convert-Skin([string]$text) {
   $out = foreach ($line in ($text -split "`r?`n")) {
     if ($line -match '^(W|H)=(\d+)$') {
-      $k = $Matches[1]; $v = Num $Matches[2]; "$k=$(Sc $v)"
+      $k = $Matches[1]; $v = Num $Matches[2]; "$k=$(ScaleN $v)"
+    }
+    elseif ($line -match '^LineWidth=(\d+(\.\d+)?)$') {
+      $v = Num $Matches[1]; "LineWidth=$(($v * $Scale).ToString('0.##', $inv))"
     }
     elseif ($line -match '^FontSize=(\d+(\.\d+)?)$') {
-      $v = Num $Matches[1]; "FontSize=$(Sc $v)"
+      $v = Num $Matches[1]; "FontSize=$(ScaleN $v)"
     }
     elseif ($line -match '^(X|Y)=(-?\d+(\.\d+)?)(R?)$') {
-      $k = $Matches[1]; $v = Num $Matches[2]; $r = $Matches[4]; "$k=$(Sc $v)$r"
+      $k = $Matches[1]; $v = Num $Matches[2]; $r = $Matches[4]; "$k=$(ScaleN $v)$r"
     }
     elseif ($line -match '^(X|Y)=\(#W#-(\d+)\)$') {
-      $k = $Matches[1]; $v = Num $Matches[2]; "$k=(#W#-$(Sc $v))"
+      $k = $Matches[1]; $v = Num $Matches[2]; "$k=(#W#-$(ScaleN $v))"
     }
     elseif ($line -match '^(Shape\d*)=Rectangle ([^|]+)\|(.*)$') {
       $name = $Matches[1]; $argv = $Matches[2].Trim().Split(','); $rest = $Matches[3]
@@ -35,11 +38,11 @@ function Convert-Skin([string]$text) {
         }
         elseif ($a -match '^-?\d+(\.\d+)?$') {
           $v = Num $a
-          if ($i -lt 2 -and $v -le 2) { $a = $a } else { $a = Sc $v }   # offsety 0/1 zostają
+          if ($i -lt 2 -and $v -le 2) { $a = $a } else { $a = ScaleN $v }   # offsety 0/1 zostają
         }
         $new += $a
       }
-      if ($argv[0].Trim() -eq '1' -and $argv[1].Trim() -eq '1' -and $new[3] -match '^\d+$') {
+      if ($argv[1].Trim() -eq '1' -and $new[3] -match '^\d+$') {
         $new[3] = [string]([int]$new[3] + 1)                # wypełnienie paska: +1 px
       }
       "$name=Rectangle $($new -join ',') |$rest"
