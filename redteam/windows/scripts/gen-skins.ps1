@@ -311,6 +311,12 @@ function Gen-Sys {
   $s += "[mWslTick]`r`nMeasure=Calc`r`nFormula=1`r`nUpdateDivider=100`r`nOnUpdateAction=[!CommandMeasure mWsl `"Run`"]`r`n`r`n"
   $s += "[mDiskFreeB]`r`nMeasure=FreeDiskSpace`r`nDrive=C:`r`nUpdateDivider=50`r`n`r`n[mDiskTotalB]`r`nMeasure=FreeDiskSpace`r`nDrive=C:`r`nTotal=1`r`nUpdateDivider=50`r`n`r`n"
   $s += "[mDiskFree]`r`nMeasure=Calc`r`nFormula=mDiskFreeB/1073741824`r`nUpdateDivider=50`r`n`r`n[mDiskTotal]`r`nMeasure=Calc`r`nFormula=mDiskTotalB/1073741824`r`nUpdateDivider=50`r`n`r`n"
+  # alert miejsca na C:: czerwony tekst < 10 GB, bursztynowy < 25 GB, napis !! przy < 10 GB
+  $s += "[mDiskAlert]`r`nMeasure=Calc`r`nFormula=mDiskFree`r`nUpdateDivider=50`r`n" +
+        "IfCondition=(mDiskAlert < 10)`r`nIfTrueAction=[!SetOption TxtDisk FontColor `"255,42,31`"][!UpdateMeter TxtDisk][!Redraw]`r`n" +
+        "IfCondition2=(mDiskAlert >= 10) && (mDiskAlert < 25)`r`nIfTrueAction2=[!SetOption TxtDisk FontColor `"255,176,0`"][!UpdateMeter TxtDisk][!Redraw]`r`n" +
+        "IfCondition3=(mDiskAlert >= 25)`r`nIfTrueAction3=[!SetOption TxtDisk FontColor `"0,229,255`"][!UpdateMeter TxtDisk][!Redraw]`r`n`r`n"
+  $s += "[mDiskFlag]`r`nMeasure=Calc`r`nFormula=(mDiskFree < 10)`r`nSubstitute=`"1`":`"!!`",`"0`":`"`"`r`nUpdateDivider=50`r`n`r`n"
   $s += "[mDiskUsedPct]`r`nMeasure=Calc`r`nFormula=(mDiskTotalB-mDiskFreeB)/mDiskTotalB*100`r`nUpdateDivider=50`r`n`r`n"
   $s += "[mBat]`r`nMeasure=Plugin`r`nPlugin=PowerPlugin`r`nPowerState=PERCENT`r`nUpdateDivider=50`r`n`r`n"
   $s += "[mAc]`r`nMeasure=Plugin`r`nPlugin=PowerPlugin`r`nPowerState=ACLINE`r`nSubstitute=`"0`":`"na baterii`",`"1`":`"zasilacz`"`r`nUpdateDivider=50`r`n`r`n"
@@ -323,7 +329,7 @@ function Gen-Sys {
   $s += Txt 'TxtWsl' 92 62 '%1' 'Cyan' ; $s = $s -replace '(\[TxtWsl\]\r\n)', "`$1MeasureName=mWsl`r`n"
   $s += Txt 'LblDisk' 16 84 "$($IC.disk) C:" 'Red'
   $s += Bar 'BarDisk' 92 87 300 'mDiskUsedPct' 70 90 $HEAT
-  $s += Txt 'TxtDisk' 404 84 '[mDiskFree:0] GB wolne z [mDiskTotal:0] ([mDiskUsedPct:0]%)' 'Cyan'
+  $s += Txt 'TxtDisk' 404 84 '[mDiskFree:0] GB wolne z [mDiskTotal:0] ([mDiskUsedPct:0]%) [mDiskFlag]' 'Cyan'
   $s += Txt 'LblBat' 16 106 "$($IC.bat) bat" 'Red'
   $s += Bar 'BarBat' 92 109 300 'mBat' 20 50 @('Red', 'Amber', 'Green')
   $s += Txt 'TxtBat' 404 106 '[mBat:0]% ([mAc])' 'Cyan'
