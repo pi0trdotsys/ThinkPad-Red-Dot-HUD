@@ -30,8 +30,14 @@ alias ..='cd ..'
 alias ...='cd ../..'
 alias gs='git status -sb'
 alias gl='git log --oneline --graph --decorate -20'
-alias e='explorer.exe .'        # otwórz bieżący katalog w Eksploratorze
-alias clip='clip.exe'
+# --- Windows interop bez doklejania PATH (appendWindowsPath=false w /etc/wsl.conf) ---
+# Zamiast 34 katalogow Windows w PATH: tylko to, czego uzywamy, po pelnej sciezce.
+alias e='/mnt/c/Windows/explorer.exe .'                 # otwórz bieżący katalog w Eksploratorze
+alias clip='/mnt/c/Windows/System32/clip.exe'
+alias powershell.exe='/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe'
+for __d in "/mnt/c/Program Files/Microsoft VS Code/bin" "/mnt/c/Users/$USER/AppData/Local/Programs/Microsoft VS Code/bin"; do
+  [[ -d "$__d" ]] && { path+=("$__d"); break; }          # polecenie `code`
+done; unset __d
 
 # --- fzf (czerwony) ---------------------------------------------------------
 export FZF_DEFAULT_OPTS="--height=40% --layout=reverse --border \
