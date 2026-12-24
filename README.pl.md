@@ -76,6 +76,8 @@ pwsh -File redteam\windows\powershell\install-powershell.ps1
 
 Ostatni skrypt instaluje też przez winget starship, fastfetch, zoxide, bat i fd. Potem włącz w Rainmeterze skiny `RedTeam\Fetch`, `RedTeam\Top` i `RedTeam\Sys`. Tapeta jest w folderze `RedTeam` w Twoim folderze użytkownika.
 
+Układanie okien i jego skróty włączysz w nowym oknie terminala poleceniem `komorebic start --whkd`. Jeśli mają startować razem z Windows, uruchom raz `komorebic enable-autostart --whkd`.
+
 W Debianie, w tym samym folderze:
 
 ```bash
