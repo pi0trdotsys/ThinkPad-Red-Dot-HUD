@@ -76,6 +76,8 @@ pwsh -File redteam\windows\powershell\install-powershell.ps1
 
 The last script also installs starship, fastfetch, zoxide, bat and fd with winget. Then turn on the skins `RedTeam\Fetch`, `RedTeam\Top` and `RedTeam\Sys` in Rainmeter. The wallpaper is in the `RedTeam` folder in your user folder.
 
+To turn on window tiling and its shortcuts, open a new terminal and run `komorebic start --whkd`. If they should start with Windows, run `komorebic enable-autostart --whkd` once.
+
 In Debian, in the same folder:
 
 ```bash
