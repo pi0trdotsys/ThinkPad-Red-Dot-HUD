@@ -1,6 +1,6 @@
 // Sonda danych dla skinow holo (C# 5, .NET Framework). Uruchamiana co 10 s przez skin Top, konczy sie od razu po zapisie:
 //   procs.txt  8 najwiekszych programow (nazwa;MB;procent wzgledem najwiekszego)
-//   hud.txt    pamiec maszyny WSL w MB (0 = wylaczona);liczba procesow;GPU w %;dysk w % czasu
+//   hud.txt    pamiec maszyny WSL w MB (0 = wylaczona);liczba procesow;GPU w %;dysk w % czasu;alarm 0-2;stan;szczegol;haslo
 // Zastepuje powershell.exe i liczniki UsageMonitor "Process" i "GPU Engine", ktore kosztowaly wielokrotnie wiecej.
 using System;
 using System.Collections.Generic;
@@ -40,24 +40,76 @@ static class HudProbe {
     if (File.Exists(file)) File.Replace(tmp, file, null); else File.Move(tmp, file);
   }
 
-  static int Main(string[] a) {
-    string dir = a.Length > 0 ? a[0] : AppDomain.CurrentDomain.BaseDirectory;
-    var sum = new Dictionary<string, long>(); long wsl = 0; var ps = Process.GetProcesses();
-    foreach (var p in ps) { long m = p.WorkingSet64, o; string n = p.ProcessName; sum.TryGetValue(n, out o); sum[n] = o + m; if (n == "vmmemWSL" || n == "vmmem") wsl += m; }
-    var top = new List<KeyValuePair<string, long>>(sum); top.Sort((x, y) => y.Value.CompareTo(x.Value));
-    var sb = new StringBuilder();
-    for (int i = 0; i < 8 && i < top.Count; i++) {
-      var n = new StringBuilder(); foreach (char ch in top[i].Key) if (char.IsLetterOrDigit(ch) || ch == '_' || ch == '.' || ch == '-' || ch == ' ') n.Append(ch); if (n.Length > 18) n.Length = 18;
-      sb.Append(n).Append(';').Append((top[i].Value + 524288) / 1048576).Append(';').Append((int)Math.Round(100.0 * top[i].Value / Math.Max(1, top[0].Value))).Append('\n');
+  // --- procesy: jedno zapytanie do jadra (nazwa, pamiec, czas procesora), bez otwierania kazdego procesu
+  [DllImport("ntdll.dll")] static extern int NtQuerySystemInformation(int cls, IntPtr buf, int len, out int need);
+  class Prog { public long Mem, Cpu; }
+  static Dictionary<string, Prog> Procs(out int count, out long idle) {
+    count = 0; idle = 0; var r = new Dictionary<string, Prog>(); int len = 1 << 20, need; IntPtr b;
+    while (true) { b = Marshal.AllocHGlobal(len); int s = NtQuerySystemInformation(5, b, len, out need); if (s == 0) break; Marshal.FreeHGlobal(b); if (s != unchecked((int)0xC0000004) || len > 1 << 26) return r; len = Math.Max(len * 2, need + 65536); }
+    for (IntPtr p = b; ; ) {      // SYSTEM_PROCESS_INFORMATION x64
+      long cpu = Marshal.ReadInt64(p, 40) + Marshal.ReadInt64(p, 48); int next = Marshal.ReadInt32(p), nl = Marshal.ReadInt16(p, 56) / 2;
+      if (Marshal.ReadInt64(p, 80) == 0) idle = cpu;
+      else { string n = nl > 0 ? Marshal.PtrToStringUni(Marshal.ReadIntPtr(p, 64), nl) : "?"; if (n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) n = n.Substring(0, n.Length - 4); Prog o; if (!r.TryGetValue(n, out o)) r[n] = o = new Prog(); o.Mem += Marshal.ReadInt64(p, 144); o.Cpu += cpu; count++; }
+      if (next == 0) break; p = IntPtr.Add(p, next);
     }
+    Marshal.FreeHGlobal(b); return r;
+  }
+  [StructLayout(LayoutKind.Sequential)] struct Power { public byte Ac, Flag, Pct, Saver; public int Left, Full; }
+  [DllImport("kernel32.dll")] static extern bool GetSystemPowerStatus(out Power p);
+  [StructLayout(LayoutKind.Sequential)] struct MemEx { public int Len, Load; public ulong a, b, c, d, e, f, g; }
+  [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MemEx m);
+  static string Clean(string s) { var n = new StringBuilder(); foreach (char ch in s) if (char.IsLetterOrDigit(ch) || ch == '_' || ch == '.' || ch == '-' || ch == ' ') n.Append(ch); if (n.Length > 18) n.Length = 18; return n.ToString(); }
+
+  // --- haslo pod zegarem: swieta i szczegolne dni, potem pora dnia; zmienia sie co godzine
+  static string Phrase(DateTime t) {
+    int h = t.Hour, md = t.Month * 100 + t.Day; bool we = t.DayOfWeek == DayOfWeek.Saturday || t.DayOfWeek == DayOfWeek.Sunday; string[] s;
+    if (md >= 1224 && md <= 1226) s = new[] { "MERRY CHRISTMAS, THE SERVERS CAN WAIT", "SILENT NIGHT, QUIET FANS" };
+    else if (md == 1231) s = new[] { "LAST COMMIT OF THE YEAR", h >= 18 ? "COUNTDOWN TO A NEW EPOCH" : "TIME TO CLOSE THE OLD BRANCHES" };
+    else if (md == 101) s = new[] { "NEW YEAR, CLEAN WORKING TREE" };
+    else if (h < 5) s = new[] { "NIGHT CITY NEVER SLEEPS, YOU SHOULD", "THE BUG WILL STILL BE THERE TOMORROW", "GHOST SHIFT IN PROGRESS" };
+    else if (h < 9) s = we ? new[] { "SLOW BOOT, NO ALARMS TODAY", "WEEKEND MODE LOADED" } : t.DayOfWeek == DayOfWeek.Monday ? new[] { "MONDAY DETECTED, COFFEE FIRST", "NEW WEEK, CLEAN BUFFER" } : new[] { "GOOD MORNING, OPERATOR", "COFFEE FIRST, THEN THE TERMINAL", "SYSTEMS WARM, DAY LOADING" };
+    else if (we) s = h < 18 ? new[] { "WEEKEND MODE, SIDE PROJECTS ONLY", "NO TICKETS TODAY", "GO OUTSIDE, THE HOLOGRAM WILL WAIT" } : new[] { "WEEKEND EVENING, LOW POWER MODE", "NOTHING IS ON FIRE, ENJOY IT" };
+    else if (h < 12) s = new[] { "DEEP WORK WINDOW IS OPEN", "BEST HOURS FOR HARD PROBLEMS", "ONE THING AT A TIME" };
+    else if (h < 14) s = new[] { "HUMANS NEED FUEL TOO", "LUNCH IS A VALID COMMAND" };
+    else if (h < 17) s = t.DayOfWeek == DayOfWeek.Friday ? new[] { "FRIDAY, DO NOT DEPLOY", "ALMOST THERE, SAVE YOUR WORK" } : new[] { "KEEP THE SIGNAL, DROP THE NOISE", "SMALL COMMITS, STEADY HANDS", "STAND UP, STRETCH, CONTINUE" };
+    else if (h < 20) s = t.DayOfWeek == DayOfWeek.Friday ? new[] { "WEEKEND IS LOADING" } : new[] { "DAY SHIFT IS OVER, PUSH AND REST", "WRAP UP, TOMORROW HAS A SLOT" };
+    else s = new[] { "NEON HOURS", "LATE SESSION, SAVE OFTEN", "THE CITY GLOWS, SO DOES THE TERMINAL" };
+    return s[(t.DayOfYear * 7 + h) % s.Length];
+  }
+
+  // argumenty: katalog, temperatura w kelwinach (podaje ja skin Top)
+  static int Main(string[] a) {
+    string dir = a.Length > 0 ? a[0] : AppDomain.CurrentDomain.BaseDirectory; double temp = 0; if (a.Length > 1) double.TryParse(a[1], out temp); if (temp > 200) temp -= 273;
+    int count; long idle; var ps = Procs(out count, out idle); Prog vm; long wsl = ps.TryGetValue("vmmemWSL", out vm) ? vm.Mem : 0;
+    var top = new List<KeyValuePair<string, Prog>>(ps); top.Sort((x, y) => y.Value.Mem.CompareTo(x.Value.Mem));
+    var sb = new StringBuilder();
+    for (int i = 0; i < 8 && i < top.Count; i++) sb.Append(Clean(top[i].Key)).Append(';').Append((top[i].Value.Mem + 524288) / 1048576).Append(';').Append((int)Math.Round(100.0 * top[i].Value.Mem / Math.Max(1, top[0].Value.Mem))).Append('\n');
     Save(Path.Combine(dir, "procs.txt"), sb.ToString());
-    // GPU i dysk: roznica wzgledem poprzedniego uruchomienia, czyli srednia z ostatnich ~10 s
-    long now = DateTime.UtcNow.Ticks; var g = Gpu(); var d = Disk(); string sf = Path.Combine(dir, "hud-state.txt"); double gp = 0, io = 0;
-    try { var s = Array.ConvertAll(File.ReadAllText(sf).Trim().Split(';'), long.Parse); double dt = now - s[0], dq = d[1] - s[2];
-      if (dt > 0 && dt < 6e8) { if (dq > 0) io = 100 * (1 - (d[0] - s[1]) / dq); for (int i = 0; i < g.Count && i + 3 < s.Length; i++) gp = Math.Max(gp, 100.0 * (g[i] - s[i + 3]) / dt); } } catch { }
-    var st = new StringBuilder(now + ";" + d[0] + ";" + d[1]); foreach (long x in g) st.Append(';').Append(x); File.WriteAllText(sf, st.ToString());
+    // GPU, dysk i procesor: roznica wzgledem poprzedniego uruchomienia, czyli srednia z ostatnich ~10 s
+    long now = DateTime.UtcNow.Ticks; var g = Gpu(); var d = Disk(); string sf = Path.Combine(dir, "hud-state.txt"), busy = ""; double gp = 0, io = 0, cpu = 0, best = 0;
+    try { var ln = File.ReadAllLines(sf); var s = Array.ConvertAll(ln[0].Split(';'), long.Parse); double dt = now - s[0], dq = d[1] - s[2];
+      if (dt > 0 && dt < 6e8) {
+        if (dq > 0) io = 100 * (1 - (d[0] - s[1]) / dq); for (int i = 0; i < g.Count && i + 4 < s.Length; i++) gp = Math.Max(gp, 100.0 * (g[i] - s[i + 4]) / dt);
+        cpu = 100 * (1 - (idle - s[3]) / (dt * Environment.ProcessorCount));
+        for (int i = 1; i < ln.Length; i++) { int k = ln[i].LastIndexOf('|'); Prog o; if (k < 1 || !ps.TryGetValue(ln[i].Substring(0, k), out o)) continue; double v = o.Cpu - long.Parse(ln[i].Substring(k + 1)); if (v > best) { best = v; busy = ln[i].Substring(0, k); } } } } catch { }
+    var st = new StringBuilder(now + ";" + d[0] + ";" + d[1] + ";" + idle); foreach (long x in g) st.Append(';').Append(x); foreach (var x in ps) st.Append('\n').Append(x.Key).Append('|').Append(x.Value.Cpu); File.WriteAllText(sf, st.ToString());
+    // stan komputera: najwazniejsza rzecz jednym haslem, bez powtarzania liczb z paneli
+    Power pw; GetSystemPowerStatus(out pw); bool dc = pw.Ac == 0; var mem = new MemEx(); mem.Len = Marshal.SizeOf(typeof(MemEx)); GlobalMemoryStatusEx(ref mem);
+    double free = 99; try { free = new DriveInfo("C").AvailableFreeSpace / 1073741824.0; } catch { }
+    string who = busy == "" ? "WORKING" : "BUSY: " + Clean(busy).ToUpperInvariant(), fat = top.Count > 0 ? "MOST: " + Clean(top[0].Key).ToUpperInvariant() : ""; int lv; string s1, s2;
+    if (dc && pw.Pct <= 15) { lv = 2; s1 = "POWER CRITICAL"; s2 = "PLUG IN NOW"; }
+    else if (temp >= 90) { lv = 2; s1 = "CORE OVERHEAT"; s2 = who; }
+    else if (free < 5) { lv = 2; s1 = "DISK ALMOST FULL"; s2 = "CLEAN UP DRIVE C"; }
+    else if (mem.Load >= 92) { lv = 1; s1 = "MEMORY TIGHT"; s2 = fat; }
+    else if (temp >= 80) { lv = 1; s1 = "RUNNING HOT"; s2 = who; }
+    else if (cpu >= 60) { lv = 1; s1 = "HEAVY LOAD"; s2 = who; }
+    else if (dc) { lv = 0; s1 = "OFF THE GRID"; s2 = "RUNNING ON BATTERY"; }
+    else if (gp >= 50) { lv = 0; s1 = "GPU AT WORK"; s2 = who; }
+    else if (io >= 60) { lv = 0; s1 = "DISK AT WORK"; s2 = who; }
+    else if (cpu >= 20) { lv = 0; s1 = "IN THE FLOW"; s2 = who; }
+    else { lv = 0; s1 = "ALL QUIET"; s2 = "READY FOR INPUT"; }
     Func<double, int> cl = v => (int)Math.Round(Math.Max(0, Math.Min(100, v)));
-    Save(Path.Combine(dir, "hud.txt"), wsl / 1048576 + ";" + ps.Length + ";" + cl(gp) + ";" + cl(io) + "\n");
+    Save(Path.Combine(dir, "hud.txt"), wsl / 1048576 + ";" + count + ";" + cl(gp) + ";" + cl(io) + ";" + lv + ";" + s1 + ";" + s2 + ";" + Phrase(DateTime.Now) + "\n");
     return 0;
   }
 }

@@ -95,6 +95,7 @@ public static class HoloWall {
     for (int k = 0; k < lane.Length; k++) for (int s = 0; s < 5; s++) {
       double z1 = 4.2 + Hash(k + 3, s) * 26, z2 = z1 * (1.12 + 0.3 * Hash(s, k + 11));
       var a = new PointF((float)(cx + f * lane[k] * st / z1), (float)(hor + f * cam / z1)); var b = new PointF((float)(cx + f * lane[k] * st / z2), (float)(hor + f * cam / z2));
+      if (live && b.Y < H * 0.81) continue;      // nie przecinaj zegara
       using (var n = new Pen(k < 2 ? Red(230) : Hot(200), (float)Math.Max(1.2, 14 * u / z1))) { n.StartCap = LineCap.Round; n.EndCap = LineCap.Round; g.DrawLine(n, a, b); }
     }
   }
@@ -187,7 +188,7 @@ public static class HoloWall {
 
   // ---------- miejsce na dashboardy: projektor, snop dokladnie na szerokosc paneli, celownicza rama
   static void Slot(float x, float y, float w, float h) {
-    float cx = x + w / 2, bot = y + h, by = Math.Max(H * 0.80f, bot + (H - bot) * 0.52f), m = 13 * u, r = Math.Min(190 * u, (H - by) * 2.6f);
+    float cx = x + w / 2, bot = y + h, by = Math.Max(H * 0.80f, bot + (H - bot) * 0.62f), m = 13 * u, r = Math.Min(190 * u, (H - by) * 2.6f);
     Base(cx, by, r, bot + m, w / 2 + m, 44, 10); Anc("clock", new PointF(cx, bot + m), new PointF(cx, by - r * 0.23f));
     float l = x - m, t = y - m, R = x + w + m, b = bot + m, a = 34 * u;
     using (var n = new Pen(Red(70), u)) g.DrawRectangle(n, l, t, R - l, b - t);

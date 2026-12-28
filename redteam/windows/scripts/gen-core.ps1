@@ -34,18 +34,17 @@ A '[mTemp]'; A 'Measure=Calc'; A 'Formula=(mTempK > 200 ? mTempK-273 : 0)'; A 'U
 A ''
 
 $arcs = @(@('Clk', 'mGHz', 222, 206, '255,42,31', 'CLK %1G', 1), @('Gpu', 'mGPU', 198, 184, '255,84,58', 'GPU %1%', 0), @('Io', 'mIO', 176, 164, '226,35,26', 'I/O %1%', 0), @('Prc', 'mPrc', 156, 146, '255,140,112', 'PRC %1', 0))
-# alarm z histereza (80 w gore, 75 w dol): caly reaktor przechodzi w bursztyn; bangi ida tylko przy zmianie stanu
+# alarm z histereza (80 w gore, 75 w dol): reaktor zostaje w czerwieni i rozzarza sie ku bieli, bursztyn to tylko akcent; bangi ida przy zmianie stanu
 A '[mHot]'; A 'Measure=Calc'; A 'Formula=(mTemp >= 90 ? 2 : (mTemp >= 80 ? 1 : (mTemp < 75 ? 0 : (mHot > 0 ? 1 : 0))))'
-$amb = '255,176,0', '255,196,70', '232,150,0', '255,214,140'
-function Look([string]$acc, [string]$g, [string]$state, [string]$temp, [bool]$hot) {
-  $s = "[!SetVariable Acc `"$acc`"][!SetOption State Text `"$state`"][!SetOptionGroup Lab FontColor `"$acc`"][!SetOption Temp FontColor `"$temp`"][!SetOption Temp FontEffectColor `"$acc,90`"][!SetOption ArcSec LineColor `"$acc,190`"]"
-  for ($i = 0; $i -lt 4; $i++) { $s += "[!SetOption Arc$($arcs[$i][0]) LineColor `"$(if ($hot) { $amb[$i] } else { $arcs[$i][4] })`"]" }
-  foreach ($m in 'Bg', 'Mask') { $s += "[!SetOption $m ColorMatrix1 `"1;$g;0;0;0`"][!UpdateMeter $m]" }
+$glow = '255,92,64', '255,132,104', '255,70,50', '255,196,174'
+function Look([string]$ring, [string]$state, [string]$stateCol, [string]$temp, [string]$sec, [bool]$hot) {
+  $s = "[!SetVariable Acc `"$ring`"][!SetOption State Text `"$state`"][!SetOption State FontColor `"$stateCol`"][!SetOption Temp FontColor `"$temp`"][!SetOption Temp FontEffectColor `"255,42,31,$(if ($hot) { 190 } else { 90 })`"][!SetOption ArcSec LineColor `"$sec,$(if ($hot) { 235 } else { 190 })`"]"
+  for ($i = 0; $i -lt 4; $i++) { $s += "[!SetOption Arc$($arcs[$i][0]) LineColor `"$(if ($hot) { $glow[$i] } else { $arcs[$i][4] })`"]" }
   $s + '[!UpdateMeterGroup Lab][!UpdateMeter Temp][!Redraw]'
 }
-A 'IfCondition=(mHot = 0)'; A "IfTrueAction=$(Look '255,42,31' '0' 'NOMINAL' '255,205,190' $false)"
-A 'IfCondition2=(mHot = 1)'; A "IfTrueAction2=$(Look '255,176,0' '0.6' 'HOT' '255,225,170' $true)"
-A 'IfCondition3=(mHot = 2)'; A "IfTrueAction3=$(Look '255,176,0' '0.6' 'OVERHEAT' '255,176,0' $true)"; A ''
+A 'IfCondition=(mHot = 0)'; A "IfTrueAction=$(Look '255,42,31' 'NOMINAL' '255,42,31' '255,205,190' '255,42,31' $false)"
+A 'IfCondition2=(mHot = 1)'; A "IfTrueAction2=$(Look '255,104,78' 'HOT' '255,176,0' '255,232,224' '255,150,120' $true)"
+A 'IfCondition3=(mHot = 2)'; A "IfTrueAction3=$(Look '255,150,124' 'OVERHEAT' '255,176,0' '255,244,238' '255,176,0' $true)"; A ''
 A '[Bg]'; A 'Meter=Image'; A 'ImageName=core-bg.png'; A 'UpdateDivider=-1'; A ''
 . "$PSScriptRoot\holo-ring.ps1"; foreach ($l in (Get-HoloRing $c $c $Scale '([mSpin]*0.05235988)' '#Acc#')) { A $l }
 A '[sArc]'; A "X=0"; A 'Y=0'; A "W=$px"; A "H=$px"; A 'StartAngle=4.71239'; A 'RotationAngle=4.71239'; A 'Solid=1'; A 'AntiAlias=1'; A ''

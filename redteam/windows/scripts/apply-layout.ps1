@@ -109,7 +109,7 @@ $wpKey = ($mons | ForEach-Object { '{0},{1},{2}x{3}' -f $_.L, $_.T, $_.W, $_.H }
 $theme = 'classic'; try { $theme = (Get-Content (Join-Path $root 'theme-state.json') -Raw -ErrorAction Stop | ConvertFrom-Json).theme } catch { }
 $coreS = 0
 if ($theme -eq 'holo') {
-  $skinKey += '|holo4'; $wpKey += '|holo4'
+  $skinKey += '|holo5'; $wpKey += '|holo5'
   $zoneL = $x2 + $rightW; $zoneW = $prim.W - 14 * $prim.H / 1080 - $zoneL
   if ($prim.W / [double]$prim.H -ge 2.0) { $coreS = [math]::Min($prim.H / 1080.0, ($zoneW - 40) / 540.0); if ($coreS -lt 0.6) { $coreS = 0 } }
 }
@@ -122,7 +122,7 @@ if ($Simulate) {
 }
 
 # tapeta holo: na monitorze ze skinami ma miejsce na panele (Slot), a na ultrawide takze plik .txt ze wspolrzednymi dla skinow na hologramie
-function HoloPath([int]$w, [int]$h) { $tag = if ($w -eq $prim.W -and $h -eq $prim.H) { '-s' + $s.ToString('0.##', $inv) } else { '' }; Join-Path $root "wallpapers\holo4-${w}x${h}$tag.png" }
+function HoloPath([int]$w, [int]$h) { $tag = if ($w -eq $prim.W -and $h -eq $prim.H) { '-s' + $s.ToString('0.##', $inv) } else { '' }; Join-Path $root "wallpapers\holo5-${w}x${h}$tag.png" }
 function HoloImage([int]$w, [int]$h) {
   $img = HoloPath $w $h; $slot = ''
   if ($w -eq $prim.W -and $h -eq $prim.H) { $slot = "$x1,$my,$($x2 + $rightW - $x1),$($fetchH + $gap + [int][math]::Round(232 * $s))" }

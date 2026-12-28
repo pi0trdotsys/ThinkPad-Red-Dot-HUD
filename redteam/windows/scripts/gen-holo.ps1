@@ -56,13 +56,43 @@ A '[TxtCpu]'; A 'Meter=String'; A 'MeterStyle=sTxt'; A "X=$(F ($an.cpu[0]-$x0))"
 A '[TxtBat]'; A 'Meter=String'; A 'MeterStyle=sTxt'; A "X=$(F ($an.bat[0]-$x0))"; A "Y=$(F ($an.bat[1]-$y0))"; A 'UpdateDivider=-1'; A 'Text=[mBat:0]% [mAC]'
 Save 'HoloT14s'; "HoloT14s;$x0;$y0"
 
-# ---------- zegar
-$top = $an.clock[1]; $free = $an.clock[3] - $top; $cw = [int](560 * $U); $ch = [int]$free; $px = [math]::Min(96 * $U, $free * 0.62)
-Head 'HoloClock' 1000 'Zegar jako hologram nad srodkowym projektorem; rysuje sie raz na minute'
-A '[mTime]'; A 'Measure=Time'; A 'Format=%H:%M'; A 'OnChangeAction=[!UpdateMeter Time][!UpdateMeter Date][!Redraw]'; A ''
-A '[mDate]'; A 'Measure=Time'; A 'Format=%A  %d.%m.%Y'; A ''
+# ---------- zegar: cyfry z obrazkow, os doby, po lewej data, po prawej stan komputera, na dole haslo (teksty z hud.txt pisze sonda)
+$dir = Join-Path $SkinsDir 'HoloClock'; New-Item -ItemType Directory -Force $dir | Out-Null
+Add-Type -Path "$PSScriptRoot\holo\HoloDigits.cs" -ReferencedAssemblies System.Drawing
+$top = $an.clock[1]; $free = $an.clock[3] - $top; $cw = [int](900 * $U); $ch = [int]$free; $mid = $cw / 2; $dw = [int](420 * $U)
+$dh = [math]::Min(72 * $U, $free * 0.42); $c1, $gh, $pad, $c2 = [HoloDigits]::Make($dir, $dh, $U, "$env:LOCALAPPDATA\Microsoft\Windows\Fonts\JetBrainsMonoNerdFontMono-Regular.ttf", $dw).Split(';') | ForEach-Object { [int]$_ }
+$adv = $c1 - 2 * $pad + 11 * $U; $cadv = 30 * $U; $tot = 4 * $adv + $cadv; $gy = 4 * $U; $yMid = $gy + $gh / 2; $yRul = $gy + $gh + 1 * $U; $side = $tot / 2 + 34 * $U
+Head 'HoloClock' 1000 'Zegar jako hologram: rysuje sie raz na minute i przy zmianie stanu komputera'
+A '[Variables]'; A 'Hide=99'; A ''
+A '[mTime]'; A 'Measure=Time'; A 'Format=%H%M'; A ''
+foreach ($i in 1..4) { A "[mD$i]"; A 'Measure=String'; A 'String=[mTime]'; A 'DynamicVariables=1'; A 'RegExpSubstitute=1'; A "Substitute=`"^.{$($i-1)}(.).*$`":`"\1`""; if ($i -eq 4) { A 'OnChangeAction=[!UpdateMeterGroup Min][!Redraw]' }; A '' }
+A '[mAbs]'; A 'Measure=Time'; A ''
+A '[mDay]'; A 'Measure=Calc'; A 'Formula=((mAbs % 86400)/86400)'; A 'MinValue=0'; A 'MaxValue=1'; A ''
+A '[mWd]'; A 'Measure=Time'; A 'Format=%A'; A ''
+A '[mDt]'; A 'Measure=Time'; A 'Format=%#d %B'; A ''
+A '[mHud]'; A 'Measure=Plugin'; A 'Plugin=WebParser'; A "URL=file://$PSScriptRoot\hud.txt"; A 'RegExp=^\d+;\d+;\d+;\d+;(\d);([^;]*);([^;]*);([^;\n]*)'; A 'UpdateRate=10'; A ''
+$k = 0; foreach ($q in 'mLv', 'mS1', 'mS2', 'mPhr') { $k++; A "[$q]"; A 'Measure=Plugin'; A 'Plugin=WebParser'; A 'URL=[mHud]'; A "StringIndex=$k"
+  if ($q -eq 'mPhr') { A 'OnChangeAction=[!CommandMeasure mType "Execute 1"]' } elseif ($q -ne 'mLv') { A 'OnChangeAction=[!UpdateMeterGroup Stat][!Redraw]' }; A '' }
+A '[mLvN]'; A 'Measure=Calc'; A 'Formula=mLv'
+A 'IfCondition=(mLvN = 0)'; A 'IfTrueAction=[!SetOption S1 FontColor "255,214,200"][!UpdateMeterGroup Stat][!Redraw]'
+A 'IfCondition2=(mLvN > 0)'; A 'IfTrueAction2=[!SetOption S1 FontColor "255,176,0"][!UpdateMeterGroup Stat][!Redraw]'; A ''
+# haslo pojawia sie po kawalku, potem skin milknie
+A '[mType]'; A 'Measure=Plugin'; A 'Plugin=ActionTimer'; $st = 0..14
+A ('ActionList1=' + (($st | ForEach-Object { "T$_" }) -join ' | Wait 45 | ')); foreach ($i in $st) { A "T$i=[!SetVariable Hide $(if ($i -eq 14) { 99 } else { $i * 3 })][!UpdateMeter Phrase][!Redraw]" }; A ''
 A '[Size]'; A 'Meter=Image'; A 'X=0'; A 'Y=0'; A "W=$cw"; A "H=$ch"; A 'SolidColor=0,0,0,0'; A 'UpdateDivider=-1'; A ''
-A '[sMid]'; A 'FontFace=JetBrainsMono Nerd Font Mono'; A 'StringAlign=CenterCenter'; A 'AntiAlias=1'; A "X=$(F ($cw/2))"; A 'UpdateDivider=-1'; A ''
-A '[Time]'; A 'Meter=String'; A 'MeterStyle=sMid'; A 'MeasureName=mTime'; A "Y=$(F ($free*0.40))"; A "FontSize=$(F ($px*0.75))"; A 'FontColor=255,214,200'; A "InlineSetting=Shadow | 0 | 0 | $(F (9*$U)) | 255,42,31,255"; A 'Text=%1'; A ''
-A '[Date]'; A 'Meter=String'; A 'MeterStyle=sMid'; A 'MeasureName=mDate'; A "Y=$(F ($free*0.80))"; A "FontSize=$(F (12*$U))"; A 'FontColor=255,110,90'; A 'StringCase=Upper'; A 'Text=%1'
+$x = $mid - $tot / 2
+foreach ($i in 1..4) { $gx = $x + $adv / 2 - $c1 / 2; A "[D$i]"; A 'Meter=Image'; A 'Group=Min'; A 'DynamicVariables=1'; A 'UpdateDivider=-1'; A "ImageName=$(if ($i -le 2) { 'h' } else { 'm' })[mD$i].png"; A "X=$([int]$gx)"; A "Y=$([int]$gy)"; A ''; $x += $adv
+  if ($i -eq 2) { A '[Col]'; A 'Meter=Image'; A 'UpdateDivider=-1'; A 'ImageName=col.png'; A "X=$([int]($x + $cadv / 2 - $c2 / 2))"; A "Y=$([int]$gy)"; A ''; $x += $cadv } }
+A '[DayOff]'; A 'Meter=Image'; A 'UpdateDivider=-1'; A 'ImageName=day-off.png'; A "X=$([int]($mid - $dw / 2))"; A "Y=$([int]$yRul)"; A ''
+A '[DayOn]'; A 'Meter=Bar'; A 'Group=Min'; A 'UpdateDivider=-1'; A 'MeasureName=mDay'; A 'BarImage=day-on.png'; A 'BarOrientation=Horizontal'; A "X=$([int]($mid - $dw / 2))"; A "Y=$([int]$yRul)"; A "W=$dw"; A "H=$([int](16 * $U))"; A ''
+A '[Now]'; A 'Meter=Shape'; A 'Group=Min'; A 'DynamicVariables=1'; A 'UpdateDivider=-1'; $nx = "($(F ($mid - $dw / 2))+[mDay:4]*$dw)"; $ny = F ($yRul + 20 * $U)
+A "Shape=Ellipse $nx,$ny,$(F (7 * $U)) | Fill Color 255,42,31,70 | StrokeWidth 0"; A "Shape2=Ellipse $nx,$ny,$(F (2.6 * $U)) | Fill Color 255,232,222 | StrokeWidth 0"; A ''
+A '[sT]'; A 'FontFace=JetBrainsMono Nerd Font Mono'; A 'AntiAlias=1'; A 'StringCase=Upper'; A 'UpdateDivider=-1'; A 'DynamicVariables=1'; A ''
+$g1 = F ($yMid - 11 * $U); $g2 = F ($yMid + 12 * $U)
+foreach ($r in @(@('W1', 'Right', -1, $g1, 14, '255,214,200', '[mWd]', 'Min'), @('W2', 'Right', -1, $g2, 10.5, '255,110,90', '[mDt]', 'Min'), @('S1', 'Left', 1, $g1, 14, '255,214,200', '[mS1]', 'Stat'), @('S2', 'Left', 1, $g2, 10.5, '255,110,90', '[mS2]', 'Stat'))) {
+  A "[$($r[0])]"; A 'Meter=String'; A 'MeterStyle=sT'; A "Group=$($r[7])"; A "StringAlign=$($r[1])Center"; A "X=$(F ($mid + $r[2] * ($side + 12 * $U)))"; A "Y=$($r[3])"; A "FontSize=$(F ($r[4] * 0.75 * $U))"; A "FontColor=$($r[5])"; A "Text=$($r[6])"; if ($r[4] -gt 12) { A 'StringStyle=Bold' }; A '' }
+A '[Side]'; A 'Meter=Shape'; A 'UpdateDivider=-1'; $k = 0
+foreach ($s in -1, 1) { $sx = $mid + $s * $side; foreach ($q in @(@(0, -24, 0, 24), @(0, -24, 8, -24), @(0, 24, 8, 24))) { $k++; A "Shape$(if ($k -gt 1) { $k })=Line $(F ($sx + $s * $q[0] * $U)),$(F ($yMid + $q[1] * $U)),$(F ($sx + $s * $q[2] * $U)),$(F ($yMid + $q[3] * $U)) | StrokeWidth $(F (1.6 * $U)) | Stroke Color 255,42,31,210" } }
+A ''
+A '[Phrase]'; A 'Meter=String'; A 'MeterStyle=sT'; A 'StringAlign=CenterCenter'; A "X=$(F $mid)"; A "Y=$(F ($yRul + 43 * $U))"; A "FontSize=$(F (9.5 * $U))"; A 'FontColor=255,150,128'; A 'Text=[mPhr]'; A 'InlineSetting=Color | 0,0,0,0'; A 'InlinePattern=(?<=^.{#Hide#}).*$'
 Save 'HoloClock'; "HoloClock;$([int]($an.clock[0]-$cw/2));$([int]$top)"

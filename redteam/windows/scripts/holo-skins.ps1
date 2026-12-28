@@ -55,7 +55,8 @@ foreach ($n in 'Top', 'Fetch', 'Sys') {
   }
   if ($n -eq 'Top') {
     # lista procesow z malej sondy (ok. 0,14 s procesora) zamiast powershell.exe (ok. 0,7 s); ta sama sonda zapisuje hud.txt dla Core i Sys
-    $t = Opt $t 'mProcs' @{ Program = "$PSScriptRoot\hud-probe.exe"; Parameter = "`"$PSScriptRoot`"" }
+    $t = Opt $t 'mProcs' @{ Program = "$PSScriptRoot\hud-probe.exe"; Parameter = "`"$PSScriptRoot`" [mTempN:0]"; DynamicVariables = 1 }
+    $t = $t.Replace('[mProcs]', (('[mTempK]', 'Measure=Plugin', 'Plugin=UsageMonitor', 'Category=Thermal Zone Information', 'Counter=Temperature', 'Index=1', 'UpdateDivider=5', '', '[mTempN]', 'Measure=Calc', 'Formula=mTempK', 'UpdateDivider=5', '') -join "`r`n") + "`r`n[mProcs]")
     $t = Opt $t 'mProcsTick' @{ UpdateDivider = 5 }; $t = Opt $t 'mWeb' @{ UpdateRate = 5 }
     foreach ($i in 1..8) { foreach ($q in 'ProcN', 'ProcM', 'ProcB') { $t = Opt $t "$q$i" @{ UpdateDivider = 5 } } }
     $t = Drop $t @('mNetIn', 'mNetOut', 'mNetInKB', 'mNetOutKB', 'LblNet', 'TxtNetVal')      # siec: Sys, chwilowe CPU: hologram, tu zostaje historia

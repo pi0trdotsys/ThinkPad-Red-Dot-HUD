@@ -110,7 +110,7 @@ pwsh -File $HOME\RedTeam\theme.ps1 holo
 
 Use `classic` to go back. The script restores cursors only from `backup-v1-red-facet\cursors.json`, which is not in this repository, so note your cursor scheme first. `make-avatar.ps1` draws a [matching avatar](redteam/windows/scripts/avatar/redteam-avatar.png).
 
-On ultrawide monitors the hologram is live: the chip brightens with the CPU load, the battery cells fill to the real level and the fan light moves faster as the temperature rises (there is no fan speed sensor). The reactor turns faster under load and goes amber at 80 °C, back to red below 75 °C. The clock floats above the middle projector, and each value is shown in one place only. On other monitors the panels keep the clock and the battery.
+On ultrawide monitors the hologram is live: the chip brightens with the CPU load, the battery cells fill to the real level and the fan light moves faster as the temperature rises (there is no fan speed sensor). The reactor turns faster under load and glows towards white at 80 °C with a small amber warning, back to normal below 75 °C. The clock floats above the middle projector with a 24-hour scale, the state of the computer and a line that depends on the day and hour (edit the texts in `holo\HudProbe.cs`), and each value is shown in one place only. On other monitors the panels keep the clock and the battery.
 
 The data for GPU, disk, processes and WSL comes from `hud-probe.exe`, a small program that `holo-skins.ps1` compiles from `holo\HudProbe.cs` with the compiler built into Windows. It runs every 10 seconds and exits.
 

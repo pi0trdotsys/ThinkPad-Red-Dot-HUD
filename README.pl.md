@@ -110,7 +110,7 @@ pwsh -File $HOME\RedTeam\theme.ps1 holo
 
 Do poprzedniego wyglądu wrócisz przez `classic`. Skrypt przywraca kursory tylko z pliku `backup-v1-red-facet\cursors.json`, którego nie ma w tym repozytorium, więc najpierw zapisz nazwę swojego zestawu kursorów. `make-avatar.ps1` rysuje [pasujący avatar](redteam/windows/scripts/avatar/redteam-avatar.png).
 
-Na ultraszerokich monitorach hologram żyje: układ rozjaśnia się z obciążeniem procesora, ogniwa baterii wypełniają się do prawdziwego poziomu, a światło wentylatora przyspiesza z temperaturą (czujnika obrotów nie ma). Reaktor kręci się szybciej pod obciążeniem i od 80 °C przechodzi w bursztyn, a poniżej 75 °C wraca do czerwieni. Zegar unosi się nad środkowym projektorem, a każda wartość jest tylko w jednym miejscu. Na innych monitorach zegar i bateria zostają w panelach.
+Na ultraszerokich monitorach hologram żyje: układ rozjaśnia się z obciążeniem procesora, ogniwa baterii wypełniają się do prawdziwego poziomu, a światło wentylatora przyspiesza z temperaturą (czujnika obrotów nie ma). Reaktor kręci się szybciej pod obciążeniem i od 80 °C rozżarza się ku bieli z małym bursztynowym ostrzeżeniem, a poniżej 75 °C wraca do normy. Zegar unosi się nad środkowym projektorem, ma oś 24 godzin, stan komputera i hasło zależne od dnia i godziny (teksty zmienisz w `holo\HudProbe.cs`), a każda wartość jest tylko w jednym miejscu. Na innych monitorach zegar i bateria zostają w panelach.
 
 Dane o GPU, dysku, procesach i WSL zbiera `hud-probe.exe`, mały program, który `holo-skins.ps1` kompiluje z `holo\HudProbe.cs` kompilatorem wbudowanym w Windows. Uruchamia się co 10 sekund i od razu kończy pracę.
 
