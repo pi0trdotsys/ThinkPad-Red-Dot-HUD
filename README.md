@@ -116,6 +116,8 @@ The data for GPU, disk, processes and WSL comes from `hud-probe.exe`, a small pr
 
 Blue marks data from the outside world. `hud-net.ps1` fetches a 14-day forecast from Open-Meteo (no key; only the coordinates from `hud-city.txt` are sent, change them to your city) and, through your signed-in `gh`, the CI state, open pull requests and contribution calendar of your account. It runs at start, every 30 minutes and when the connection comes back. Everything is stored on disk: without internet the data stays in use for 24 hours, then turns grey and shows its age. Sunrise and sunset on the day scale are calculated locally.
 
+The sun and the moon ride a tracked orbit at the top of the screen. Their position, height and moon phase are calculated locally. Rain, snow and lightning follow the saved forecast for the current hour, so they work offline too. When something is playing, the hologram screen shows its spectrum and the projectors follow the bass. Rain and music run only on AC power and only while the desktop is visible; otherwise their skins are not loaded. The probe checks sound levels without opening an audio stream, and nothing is recorded.
+
 ## Keyboard shortcuts
 
 | Keys | Action |

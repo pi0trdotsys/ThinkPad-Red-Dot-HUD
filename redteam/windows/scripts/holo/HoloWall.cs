@@ -165,7 +165,11 @@ public static class HoloWall {
     for (int i = 1; i < 12; i++) Seg(lid, L + 1.1, 1.7 + i * (d - 4) / 12, -L - 1.1, 1.7 + i * (d - 4) / 12, Red(26), 1);
     Text3(lid, "ThinkPad", -11.2, 15.6, 4.6, Red(255));
     Circ(lid, -4.05, 14.9, .42, Hot(255), 1, Hot(255));
-    PointF prev = PointF.Empty; using (var n = new Pen(Hot(220), 1.5f * u)) for (int i = 0; i <= 120; i++) { double t = i / 120.0; double v = 6 + Math.Sin(t * 34) * 2.3 * Math.Exp(-Math.Pow((t - .55) * 4.2, 2)) + Math.Sin(t * 13) * .5; var q = lid(L + 2 + t * (w - 4), v); if (i > 0) g.DrawLine(n, prev, q); prev = q; }
+    if (live) {      // fale rysuja skiny: spoczynkowa HoloSkyL, a przy muzyce HoloAudio (punkt na ekranie i wektor "w gore")
+      var tr = new PointF[61]; for (int i = 0; i <= 60; i++) { double t = i / 60.0; tr[i] = lid(L + 2 + t * (w - 4), 6 + Math.Sin(t * 34) * 2.3 * Math.Exp(-Math.Pow((t - .55) * 4.2, 2)) + Math.Sin(t * 13) * .5); } Anc("trace", tr);
+      var wv = new PointF[66]; for (int i = 0; i <= 32; i++) { double x = L + 2 + i / 32.0 * (w - 4); var q = lid(x, 6); var q2 = lid(x, 7); wv[2 * i] = q; wv[2 * i + 1] = new PointF(q2.X - q.X, q2.Y - q.Y); } Anc("wave", wv);
+    }
+    PointF prev = PointF.Empty; if (!live) using (var n = new Pen(Hot(220), 1.5f * u)) for (int i = 0; i <= 120; i++) { double t = i / 120.0; double v = 6 + Math.Sin(t * 34) * 2.3 * Math.Exp(-Math.Pow((t - .55) * 4.2, 2)) + Math.Sin(t * 13) * .5; var q = lid(L + 2 + t * (w - 4), v); if (i > 0) g.DrawLine(n, prev, q); prev = q; }
     for (int i = 0; i < 4; i++) AncRect("bat" + i, m[1], L + 3.6 + i * 6.5, F + 1.8, 6, 7);
     AncRect("die", m[2], -1.4, 4.6, 2.8, 2.8); AncRect("pkg", m[2], -2.6, 3.4, 5.2, 5.2);
     Anc("fan", m[2](L + 6, 5.4), m[2](L + 7, 5.4), m[2](L + 6, 6.4));
@@ -189,7 +193,7 @@ public static class HoloWall {
   // ---------- miejsce na dashboardy: projektor, snop dokladnie na szerokosc paneli, celownicza rama
   static void Slot(float x, float y, float w, float h) {
     float cx = x + w / 2, bot = y + h, by = Math.Max(H * 0.80f, bot + (H - bot) * 0.62f), m = 13 * u, r = Math.Min(190 * u, (H - by) * 2.6f);
-    Base(cx, by, r, bot + m, w / 2 + m, 44, 10); Anc("clock", new PointF(cx, bot + m), new PointF(cx, by - r * 0.23f));
+    Base(cx, by, r, bot + m, w / 2 + m, 44, 10); Anc("clock", new PointF(cx, bot + m), new PointF(cx, by - r * 0.23f)); Anc("projC", new PointF(cx, by), new PointF(r, 0)); Anc("zones", new PointF(x - m, x + w + m));
     float l = x - m, t = y - m, R = x + w + m, b = bot + m, a = 34 * u;
     using (var n = new Pen(Red(70), u)) g.DrawRectangle(n, l, t, R - l, b - t);
     using (var n = new Pen(Red(255), 2.6f * u)) {
@@ -216,21 +220,29 @@ public static class HoloWall {
     var r = Px(big); s.Dispose(); big.Dispose(); return r;
   }
 
+  // maska nieba dla skinow HoloSky: ile tla przeswituje w danym miejscu (ta sama scena na czarnym i na bialym tle)
+  static void Mask(byte[] a, byte[] b, int x0, int x1, int h, string file) {
+    int w = x1 - x0; var m = new Bitmap(w, h, PixelFormat.Format32bppArgb); var d = m.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb); var o = new byte[d.Stride * h];
+    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int p = (y * W + x + x0) * 4, q = y * d.Stride + x * 4; o[q] = o[q + 1] = o[q + 2] = 255; o[q + 3] = (byte)Math.Max(0, Math.Min(255, b[p] - a[p])); }
+    Marshal.Copy(o, 0, d.Scan0, o.Length); m.UnlockBits(d); m.Save(file, ImageFormat.Png); m.Dispose();
+  }
   public static void Render(int w, int h, string layout, string outFile, string fontFile, float[] slot) {
     W = w; H = h; u = h / 1080f; rnd = new Random(7); anc = new System.Text.StringBuilder(); live = layout == "wide" && slot != null && slot.Length == 4;
     pfc = new PrivateFontCollection(); if (System.IO.File.Exists(fontFile)) { pfc.AddFontFile(fontFile); ff = pfc.Families[0]; } else ff = new FontFamily("Consolas");
     bool wide = layout == "wide"; float hor = H * 0.665f;
-    var bmp = new Bitmap(W, H, PixelFormat.Format32bppRgb); g = Graphics.FromImage(bmp); g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAlias; g.Clear(Color.FromArgb(7, 4, 6));
+    float hx = wide ? W * 0.122f : W * 0.5f; Bitmap bmp = null, white = null;
+    foreach (bool wh in live ? new[] { true, false } : new[] { false }) {
+    rnd = new Random(7); anc.Length = 0; bmp = new Bitmap(W, H, PixelFormat.Format32bppRgb); if (wh) white = bmp; g = Graphics.FromImage(bmp); g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAlias; g.Clear(wh ? Color.White : Color.FromArgb(7, 4, 6));
     for (int i = 0; i < (int)(W * hor / 14000); i++) using (var b = new SolidBrush(Red(25 + 110 * Math.Pow(rnd.NextDouble(), 3)))) { float r = (float)(.6 + rnd.NextDouble()) * u; g.FillEllipse(b, (float)rnd.NextDouble() * W, (float)rnd.NextDouble() * hor, r * 2, r * 2); }
     Terrain(hor);
-    float hx = wide ? W * 0.122f : W * 0.5f;
     if (wide) { Base(hx, H * 0.80f, 190 * u, H * 0.40f, 215 * u); Base(W * 0.878f, H * 0.80f, 190 * u, H * 0.36f, 225 * u); Laptop(hx, H * 0.385f, 10.0 * u, true, 34 * u, W * 0.238f - 32 * u); }
     else if (layout != "desk") { Base(hx, H * 0.84f, 300 * u, H * 0.44f, 330 * u); Laptop(hx, H * 0.43f, 13.2 * u, true, hx - 520 * u, hx + 540 * u); }
     if (slot != null && slot.Length == 4) Slot(slot[0], slot[1], slot[2], slot[3]);
     // ramka HUD jak w tapecie klasycznej
     float ins = 14 * u, arm = 48 * u, th = 3 * u; using (var n = new Pen(Color.FromArgb(255, 100, 18, 15), 1)) g.DrawRectangle(n, ins, ins, W - 2 * ins, H - 2 * ins);
     using (var b = new SolidBrush(Red(235))) for (int c = 0; c < 4; c++) { bool R = c % 2 == 1, B = c >= 2; g.FillRectangle(b, R ? W - ins - arm : ins, B ? H - ins - th : ins, arm, th); g.FillRectangle(b, R ? W - ins - th : ins, B ? H - ins - arm : ins, th, arm); }
-    g.Dispose();
+    g.Dispose(); }
+    if (live) { Anc("projL", new PointF(hx, H * 0.80f), new PointF(190 * u, 0)); Anc("projR", new PointF(W * 0.878f, H * 0.80f), new PointF(190 * u, 0)); var pa = Px(bmp); var pb = Px(white); white.Dispose(); int hh = (int)hor + 2; Mask(pa, pb, 0, (int)(slot[0] - 13 * u), hh, outFile + ".maskL.png"); Mask(pa, pb, (int)Math.Ceiling(slot[0] + slot[2] + 13 * u), W, hh, outFile + ".maskR.png"); }
     // skladanie: obraz + poswiata + tlo + linie skanowania + winieta + dithering
     var a = Px(bmp); var b1 = Blur(bmp, 2, Math.Max(1, (int)(2 * u))); var b2 = Blur(bmp, 8, Math.Max(2, (int)(3 * u))); var b3 = Blur(bmp, 16, Math.Max(3, (int)(6 * u)));
     double[] gx = wide ? new[] { hx, W * 0.878 } : new[] { (double)hx }; int sp = Math.Max(3, (int)Math.Round(3 * u));
