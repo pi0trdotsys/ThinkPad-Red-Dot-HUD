@@ -34,7 +34,7 @@ A 'IfCondition=(mTemp < 80)';  A 'IfTrueAction=[!SetOption State Text "NOMINAL"]
 A 'IfCondition2=(mTemp >= 80) && (mTemp < 90)'; A 'IfTrueAction2=[!SetOption State Text "HOT"][!SetOption State FontColor "#Amber#"][!SetOption Temp FontColor "#Hot#"]'
 A 'IfCondition3=(mTemp >= 90)'; A 'IfTrueAction3=[!SetOption State Text "OVERHEAT"][!SetOption State FontColor "#Amber#"][!SetOption Temp FontColor "#Amber#"]'; A ''
 A '[Bg]'; A 'Meter=Image'; A 'ImageName=core-bg.png'; A ''
-A '[Rot]'; A 'Meter=Rotator'; A 'MeasureName=mSpin'; A 'ImageName=core-rot.png'; A "W=$px"; A "H=$px"; A "OffsetX=$c"; A "OffsetY=$c"; A 'StartAngle=0'; A 'RotationAngle=6.2832'; A ''
+. "$PSScriptRoot\holo-ring.ps1"; foreach ($l in (Get-HoloRing $c $c $Scale '([mSpin]*0.05235988)')) { A $l }
 A '[sArc]'; A "X=0"; A 'Y=0'; A "W=$px"; A "H=$px"; A 'StartAngle=4.71239'; A 'RotationAngle=4.71239'; A 'Solid=1'; A 'AntiAlias=1'; A ''
 $arcs = @(@('Clk', 'mGHz', 222, 206, '255,42,31', 'CLK %1G', 1), @('Gpu', 'mGPU', 198, 184, '255,84,58', 'GPU %1%', 0), @('Io', 'mIO', 176, 164, '226,35,26', 'I/O %1%', 0), @('Prc', 'mPrc', 156, 146, '255,140,112', 'PRC %1', 0))
 foreach ($r in $arcs) { A "[Arc$($r[0])]"; A 'Meter=Roundline'; A 'MeterStyle=sArc'; A "MeasureName=$($r[1])"; A "LineStart=$(N $r[3])"; A "LineLength=$(N $r[2])"; A "LineColor=$($r[4])"; A '' }

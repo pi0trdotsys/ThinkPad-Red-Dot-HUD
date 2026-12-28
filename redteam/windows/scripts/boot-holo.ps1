@@ -28,7 +28,7 @@ A '[Bg]'; A 'Meter=Shape'; A 'DynamicVariables=1'; A "Shape=Rectangle 0,0,$w,$h 
 A "Shape2=Line 0,$([int]($h/2)),($x0*Min([mTick]/9,1)),$([int]($h/2)) | Stroke Color 255,42,31 | StrokeWidth 2"
 A "Shape3=Line $w,$([int]($h/2)),($w-$x0*Min([mTick]/9,1)),$([int]($h/2)) | Stroke Color 255,42,31 | StrokeWidth 2"; A ''
 A '[Core]'; A 'Meter=Image'; A 'ImageName=#SKINSPATH#RedTeam\Core\core-bg.png'; A "X=$x0"; A "Y=$y0"; A ''
-A '[Rot]'; A 'Meter=Rotator'; A 'MeasureName=mSpin'; A 'ImageName=#SKINSPATH#RedTeam\Core\core-rot.png'; A "X=$x0"; A "Y=$y0"; A "W=$px"; A "H=$px"; A "OffsetX=$half"; A "OffsetY=$half"; A 'RotationAngle=6.2832'; A ''
+. "$PSScriptRoot\holo-ring.ps1"; foreach ($l in (Get-HoloRing ($x0 + $half) ($y0 + $half) $S '([mSpin]*0.01745329)')) { A $l }
 $i = 0; foreach ($r in @(@(222, 206, '255,42,31'), @(198, 184, '255,84,58'), @(176, 164, '226,35,26'), @(156, 146, '255,140,112'))) {
   A "[Arc$i]"; A 'Meter=Roundline'; A 'MeasureName=mP'; A "X=$x0"; A "Y=$y0"; A "W=$px"; A "H=$px"; A 'StartAngle=4.71239'; A 'RotationAngle=4.71239'; A 'Solid=1'; A 'AntiAlias=1'; A "LineStart=$(N $r[1])"; A "LineLength=$(N $r[0])"; A "LineColor=$($r[2])"; A ''; $i++ }
 A '[Mask]'; A 'Meter=Image'; A 'ImageName=#SKINSPATH#RedTeam\Core\core-mask.png'; A "X=$x0"; A "Y=$y0"; A ''
