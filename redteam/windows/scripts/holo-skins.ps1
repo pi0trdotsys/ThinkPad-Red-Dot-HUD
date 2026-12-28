@@ -19,10 +19,18 @@ foreach ($n in 'Top', 'Fetch', 'Sys') {
     $seg = [regex]::Replace($t.Substring($i, $j - $i), 'Fill Color \d+,\d+,\d+', { param($m) $q = $script:k++; $v = ($q % 8) / 7.0; $b = [math]::Floor($q / 8) * 0.18; 'Fill Color {0},{1},{2}' -f [int][math]::Min(255, 70 + 200 * $v + 120 * $b), [int][math]::Min(255, 10 + 190 * [math]::Pow($v, 2.2) + 90 * $b), [int][math]::Min(255, 10 + 170 * [math]::Pow($v, 2.2) + 80 * $b) })
     $t = $t.Substring(0, $i) + $seg + $t.Substring($j)
   }
+  # odchudzenie: Update 100 ms -> 1000 ms, podzielniki /10 (te same odstepy); pisanie pierwszej linii robi ActionTimer i potem milknie
+  $hide = [regex]::Match($t, '(?m)^Hide1=(\d+)').Groups[1].Value
+  $t = [regex]::Replace($t, '(?m)^((?:Default)?UpdateDivider)=(\d+)', { param($m) $m.Groups[1].Value + '=' + [math]::Max(1, [int][math]::Floor([int]$m.Groups[2].Value / 10)) })
+  $t = $t -replace '(?m)^Update=100(\r?)$', "Update=1000`r`nOnRefreshAction=[!CommandMeasure mType `"Execute 1`"]`$1"
+  $t = [regex]::Replace($t, '(?s)\[mType\]\r?\n.*?(?=\r?\n\[)', "[mType]`r`nMeasure=Plugin`r`nPlugin=ActionTimer`r`nActionList1=Repeat Step,100,$hide`r`nStep=[!SetVariable Hide1 `"(#Hide1#-1)`"][!UpdateMeter MeterPrompt1][!Redraw]`r`nDynamicVariables=1`r`n")
   $a = 26; $w = 3
   $c = @('0,0,{0},{1}', '0,0,{1},{0}', '(#W#-{0}),0,{0},{1}', '(#W#-{1}),0,{1},{0}', '0,(#H#-{1}),{0},{1}', '0,(#H#-{0}),{1},{0}', '(#W#-{0}),(#H#-{1}),{0},{1}', '(#W#-{1}),(#H#-{0}),{1},{0}')
   $t = $t.TrimEnd() + "`r`n`r`n[HoloCorners]`r`nMeter=Shape`r`nX=0`r`nY=0`r`nUpdateDivider=-1`r`n"
   for ($q = 0; $q -lt 8; $q++) { $t += "Shape$(if ($q) { $q + 1 })=Rectangle " + ($c[$q] -f $a, $w) + " | Fill Color 255,42,31 | StrokeWidth 0`r`n" }
+  # ramki, etykiety i inne metry bez danych rysuja sie raz: nie licz ich od nowa co sekunde (!UpdateMeter dziala mimo to)
+  $t = [regex]::Replace($t, '(?ms)^\[[^\]\r\n]+\]\r?\n(?:(?!^\[).)*', { param($m) $x = $m.Value
+      if ($x -match '(?m)^Meter=(String|Shape|Image)\r?$' -and $x -notmatch '(?m)^(MeasureName|UpdateDivider|DynamicVariables)\d*=' -and ($x -replace '^\[[^\]]+\]', '') -notmatch '\[m[A-Z]' -and $x -notmatch '#Hide1#') { $x -replace '(?m)^(Meter=\w+)(\r?)$', "`$1`r`nUpdateDivider=-1`$2" } else { $x } })
   [IO.File]::WriteAllText($f, $t, [Text.UnicodeEncoding]::new($false, $true))
   "${n}: holo"
 }
