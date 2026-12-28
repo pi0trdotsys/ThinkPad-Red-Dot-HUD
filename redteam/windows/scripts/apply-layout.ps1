@@ -140,7 +140,7 @@ function ProfileMode { try { (Get-Content (Join-Path $root 'profile-state.json')
 if (-not $Fake) {
   $was = ProfileMode; & (Join-Path $root 'profile.ps1') -Quiet
   # Rainmeter pomija pozycje niezaladowanego skina, wiec ustawiamy ja dopiero po wlaczeniu
-  if ((ProfileMode) -eq 'dock' -and $was -ne 'dock') { Start-Sleep 1; & $rm '!SetWindowPosition' "$($pos.Top[0])$at" "$($pos.Top[1])$at" '0' '0' 'RedTeam\Top' }
+  if ((ProfileMode) -ne $was) { Start-Sleep 1; & $rm '!SetWindowPosition' "$($pos.Top[0])$at" "$($pos.Top[1])$at" '0' '0' 'RedTeam\Top' }
 }
 
 # --- skiny

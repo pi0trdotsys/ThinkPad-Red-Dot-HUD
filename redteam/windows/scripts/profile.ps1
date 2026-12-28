@@ -72,11 +72,11 @@ $gMobile = New-RtScheme 'RedTeam Mobile' {
 $target = if ($Mode -eq 'dock') { $gDock } else { $gMobile }
 if ($target) { powercfg /setactive $target 2>&1 | Out-Null }
 
-# --- skiny: Top (lista procesow co 10 s) tylko w docku, na samym laptopie oszczedzamy CPU
+# --- skiny: te same panele w docku i na samym laptopie; Top wlaczamy tylko przy zmianie profilu, wiec recznie zamkniety nie wraca co minute
 $rm = 'C:\Program Files\Rainmeter\Rainmeter.exe'
 if ((Test-Path $rm) -and (Get-Process Rainmeter -ErrorAction SilentlyContinue)) {
   if (-not $last -or $last.mode -ne $Mode) {
-    if ($Mode -eq 'dock') { & $rm '!ActivateConfig' 'RedTeam\Top' 'Top.ini' } else { & $rm '!DeactivateConfig' 'RedTeam\Top' }
+    & $rm '!ActivateConfig' 'RedTeam\Top' 'Top.ini'
   }
 }
 

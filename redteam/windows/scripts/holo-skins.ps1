@@ -79,8 +79,6 @@ foreach ($n in 'Top', 'Fetch', 'Sys') {
     if ($Live) { $t = Drop $t @('mBat', 'mAc', 'LblBat', 'BarBat', 'TxtBat') }
     # stan WSL z hud.txt (sonda uruchamiana przez skin Top) zamiast powershell.exe co 10 s
     $wsl = '[mHud]', 'Measure=Plugin', 'Plugin=WebParser', "URL=file://$PSScriptRoot\hud.txt", 'RegExp=^(\d+);', 'UpdateRate=5', '', '[mVmMB]', 'Measure=Plugin', 'Plugin=WebParser', 'URL=[mHud]', 'StringIndex=1', '', '[mVm]', 'Measure=Calc', 'Formula=(mVmMB/1024)', 'IfCondition=(mVm > 0)', 'IfTrueAction=[!SetOption TxtWsl Text "UP   [*mVm:1*] GB RAM"]', 'IfFalseAction=[!SetOption TxtWsl Text "DOWN"]', '' -join "`r`n"
-    # bez hologramu Top bywa wylaczony (sam laptop), wiec sonde co minute uruchamia tez Sys
-    if (-not $Live) { $wsl += "`r`n" + ('[mProbe]', 'Measure=Plugin', 'Plugin=RunCommand', "Program=$PSScriptRoot\hud-probe.exe", "Parameter=`"$PSScriptRoot`" 0", 'State=Hide', 'Timeout=20000', '', '[mProbeTick]', 'Measure=Calc', 'Formula=1', 'UpdateDivider=30', 'OnUpdateAction=[!CommandMeasure mProbe "Run"]', '' -join "`r`n") }
     $t = $t.Replace('[MeterBG]', "$wsl`r`n[MeterBG]")
     $t = [regex]::Replace($t, (SecRx 'TxtWsl'), { param($m) $m.Value -replace '(?m)^MeasureName=.*\r?\n', '' -replace '(?m)^Text=.*?(\r?)$', 'Text=DOWN$1' })
     $t = Opt $t 'TxtWsl' @{ UpdateDivider = 1 }
