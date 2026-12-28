@@ -12,8 +12,8 @@ function Opt([string]$t, [string]$sec, [hashtable]$o) {      # zmienia (albo dop
 }
 $skins = 'C:\Users\piotr\OneDrive\Dokumenty\Rainmeter\Skins\RedTeam'
 # sonda danych: kompilacja przy pierwszym uruchomieniu i po zmianie zrodla
-$exe = "$PSScriptRoot\hud-probe.exe"; $src = "$PSScriptRoot\holo\HudProbe.cs"
-if (-not (Test-Path $exe) -or (Get-Item $exe).LastWriteTime -lt (Get-Item $src).LastWriteTime) { & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" -nologo -optimize+ -target:winexe -platform:x64 "-out:$exe" $src | Out-Null }
+$exe = "$PSScriptRoot\hud-probe.exe"; $src = "$PSScriptRoot\holo\HudProbe.cs", "$PSScriptRoot\holo\Sun.cs"
+if (-not (Test-Path $exe) -or (Get-Item $exe).LastWriteTime -lt (Get-Item $src | Measure-Object LastWriteTime -Maximum).Maximum) { & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" -nologo -optimize+ -target:winexe -platform:x64 "-out:$exe" $src | Out-Null }
 & $exe $PSScriptRoot | Out-Null
 foreach ($n in 'Top', 'Fetch', 'Sys') {
   $f = "$skins\$n\$n.ini"; $t = [IO.File]::ReadAllText($f, [Text.Encoding]::Unicode)
@@ -51,6 +51,16 @@ foreach ($n in 'Top', 'Fetch', 'Sys') {
     $net = [string][char]0xF1EB; $t = [regex]::Replace($t, (SecRx 'MeterKeys'), { param($m) $m.Value.Replace('Disk C ', 'Disk ').Replace("$net Net ", "$([char]0xF2DB) GPU ") -replace '\S Battery ', "$([char]0xF108) Display " })
     $t = Opt $t 'mUp' @{ Format = '%4!i!d %3!02i!h %2!02i!m' }
     $t = Opt $t 'MeterValues' @{ InlinePattern = '\d+d \d+h \d+m' }
+    # kalendarz kontrybucji z GitHuba zamiast probek kolorow (obrazek i liczbe zapisuje hud-net.ps1; bez nich zostaja probki)
+    if (-not (Test-Path "$PSScriptRoot\net-contrib.txt")) { & "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\hud-net.ps1" | Out-Null }
+    if (Test-Path "$PSScriptRoot\net-contrib.txt") {
+      $wk = [IO.File]::ReadAllLines("$PSScriptRoot\net-contrib.txt")[1].Length / 7; $gw = 316; $gh = [math]::Round($gw / $wk * 7, 1)
+      $cg = '[mCg]', 'Measure=Plugin', 'Plugin=WebParser', "URL=file://$PSScriptRoot\net-contrib.txt", 'RegExp=^([^;]*);(\d+)', "UpdateRate=$(if ($Live) { 15 } else { 60 })", 'FinishAction=[!UpdateMeasure mCgImg][!UpdateMeasure mCgNum][!UpdateMeter Contrib][!UpdateMeter ContribTxt][!Redraw]', '', '[mCgImg]', 'Measure=Plugin', 'Plugin=WebParser', 'URL=[mCg]', 'StringIndex=1', 'OnChangeAction=[!UpdateMeter Contrib][!Redraw]', '', '[mCgNum]', 'Measure=Plugin', 'Plugin=WebParser', 'URL=[mCg]', 'StringIndex=2', 'OnChangeAction=[!UpdateMeter ContribTxt][!Redraw]', '' -join "`r`n"
+      if (-not $Live) { $cg += "`r`n" + ('[mNet]', 'Measure=Plugin', 'Plugin=RunCommand', 'Program=C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', "Parameter=-NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\hud-net.ps1`"", 'State=Hide', 'OutputType=ANSI', 'Timeout=60000', '', '[mNetTick]', 'Measure=Calc', 'Formula=1', 'UpdateDivider=360', 'OnUpdateAction=[!CommandMeasure mNet "Run"]', '' -join "`r`n") }
+      $t = $t.Replace('[MeterBG]', "$cg`r`n[MeterBG]")
+      $mt = '[Contrib]', 'Meter=Image', 'DynamicVariables=1', 'UpdateDivider=-1', "ImageName=$PSScriptRoot\[mCgImg]", "X=$(P (644 - $gw))", "Y=$(P 267)", "W=$(P $gw)", "H=$(P $gh)", '', '[ContribTxt]', 'Meter=String', 'MeterStyle=sText', 'UpdateDivider=-1', "X=$(P 644)", "Y=$(P 312)", 'StringAlign=Right', "FontSize=$([math]::Round(7.5 * $Scale, 1).ToString([Globalization.CultureInfo]::InvariantCulture))", 'FontColor=160,220,238', 'Text=[mCgNum] contributions in the last year', '' -join "`r`n"
+      $t = [regex]::Replace($t, (SecRx 'MeterColors'), { param($m) "$mt`r`n" })
+    }
     $t = $t -replace '(?m)^Update=1000', $(if ($Live) { 'Update=20000' } else { 'Update=5000' })
   }
   if ($n -eq 'Top') {
@@ -73,8 +83,8 @@ foreach ($n in 'Top', 'Fetch', 'Sys') {
     $t = [regex]::Replace($t, (SecRx 'TxtWsl'), { param($m) $m.Value -replace '(?m)^MeasureName=.*\r?\n', '' -replace '(?m)^Text=.*?(\r?)$', 'Text=DOWN$1' })
     $t = Opt $t 'TxtWsl' @{ UpdateDivider = 1 }
     $y = if ($Live) { 118 } else { 132 }; $gy = $y + 22
-    $t = Opt $t 'LblGNet' @{ X = (P 16); Y = (P $y) }; $t = Opt $t 'ValGNet' @{ Y = (P $y); Text = "$([char]0x2193) [mNetInKB:0] KB/s   $([char]0x2191) [mNetOutKB:0] KB/s" }
-    $t = Opt $t 'GraphNet' @{ X = (P 16); Y = (P $gy); W = (P 628); H = (P (196 - $gy)) }
+    $t = Opt $t 'LblGNet' @{ X = (P 16); Y = (P $y) }; $t = Opt $t 'ValGNet' @{ FontColor = '160,220,238'; Y = (P $y); Text = "$([char]0x2193) [mNetInKB:0] KB/s   $([char]0x2191) [mNetOutKB:0] KB/s" }
+    $t = Opt $t 'GraphNet' @{ LineColor = '160,220,238'; LineColor2 = '84,140,162'; X = (P 16); Y = (P $gy); W = (P 628); H = (P (196 - $gy)) }
     if ($Live) { foreach ($q in @(@('LblDisk', 88), @('TxtDisk', 88), @('BarDisk', 91))) { $t = Opt $t $q[0] @{ Y = (P $q[1]) } } }
     $t = $t -replace '(?m)^Update=1000', 'Update=2000' -replace '(?m)^UpdateRate=600', 'UpdateRate=300'
   }

@@ -109,7 +109,7 @@ $wpKey = ($mons | ForEach-Object { '{0},{1},{2}x{3}' -f $_.L, $_.T, $_.W, $_.H }
 $theme = 'classic'; try { $theme = (Get-Content (Join-Path $root 'theme-state.json') -Raw -ErrorAction Stop | ConvertFrom-Json).theme } catch { }
 $coreS = 0
 if ($theme -eq 'holo') {
-  $skinKey += '|holo5'; $wpKey += '|holo5'
+  $skinKey += '|holo6'; $wpKey += '|holo5'
   $zoneL = $x2 + $rightW; $zoneW = $prim.W - 14 * $prim.H / 1080 - $zoneL
   if ($prim.W / [double]$prim.H -ge 2.0) { $coreS = [math]::Min($prim.H / 1080.0, ($zoneW - 40) / 540.0); if ($coreS -lt 0.6) { $coreS = 0 } }
 }

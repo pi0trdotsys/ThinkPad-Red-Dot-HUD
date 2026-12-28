@@ -114,6 +114,8 @@ On ultrawide monitors the hologram is live: the chip brightens with the CPU load
 
 The data for GPU, disk, processes and WSL comes from `hud-probe.exe`, a small program that `holo-skins.ps1` compiles from `holo\HudProbe.cs` with the compiler built into Windows. It runs every 10 seconds and exits.
 
+Blue marks data from the outside world. `hud-net.ps1` fetches a 14-day forecast from Open-Meteo (no key; only the coordinates from `hud-city.txt` are sent, change them to your city) and, through your signed-in `gh`, the CI state, open pull requests and contribution calendar of your account. It runs at start, every 30 minutes and when the connection comes back. Everything is stored on disk: without internet the data stays in use for 24 hours, then turns grey and shows its age. Sunrise and sunset on the day scale are calculated locally.
+
 ## Keyboard shortcuts
 
 | Keys | Action |

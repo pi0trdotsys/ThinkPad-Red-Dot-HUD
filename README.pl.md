@@ -114,6 +114,8 @@ Na ultraszerokich monitorach hologram żyje: układ rozjaśnia się z obciążen
 
 Dane o GPU, dysku, procesach i WSL zbiera `hud-probe.exe`, mały program, który `holo-skins.ps1` kompiluje z `holo\HudProbe.cs` kompilatorem wbudowanym w Windows. Uruchamia się co 10 sekund i od razu kończy pracę.
 
+Błękit oznacza dane ze świata. `hud-net.ps1` pobiera prognozę na 14 dni z Open-Meteo (bez klucza; wysyła tylko współrzędne z `hud-city.txt`, wpisz tam swoje miasto) oraz, przez zalogowane `gh`, stan CI, otwarte pull requesty i kalendarz kontrybucji Twojego konta. Działa po starcie, co 30 minut i po powrocie połączenia. Wszystko zapisuje na dysku: bez internetu dane są w użyciu przez 24 godziny, a potem szarzeją i pokazują swój wiek. Wschód i zachód słońca na osi doby są liczone lokalnie.
+
 ## Skróty klawiszowe
 
 | Klawisze | Działanie |
