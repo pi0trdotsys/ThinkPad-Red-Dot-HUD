@@ -1,7 +1,20 @@
 ﻿# Warstwa holo na skinach Top/Fetch/Sys: dziala na zainstalowanych plikach, zaraz po scale-skins.ps1. skin-base zostaje bez zmian.
 # Kolory: ciemna czerwien -> czerwien -> goraca biel; bursztyn tylko dla alarmow.
+# -Live: czesc danych pokazuja hologram, zegar i reaktor, wiec znikaja z paneli (kazda wartosc w jednym miejscu).
+param([double]$Scale = 1.5, [switch]$Live)
 $ErrorActionPreference = 'Stop'
+function P([double]$v) { [int][math]::Round($v * $Scale) }
+function SecRx([string]$n) { '(?ms)^\[' + [regex]::Escape($n) + '\]\r?\n(?:(?!^\[).)*' }
+function Drop([string]$t, [string[]]$names) { foreach ($n in $names) { $t = [regex]::Replace($t, (SecRx $n), '') }; $t }
+function Opt([string]$t, [string]$sec, [hashtable]$o) {      # zmienia (albo dopisuje) klucze w sekcji
+  [regex]::Replace($t, (SecRx $sec), { param($m) $x = $m.Value.TrimEnd()
+    foreach ($k in $o.Keys) { $v = "$k=$($o[$k])"; $rx = "(?m)^$k=[^\r\n]*"; $x = if ($x -match $rx) { [regex]::Replace($x, $rx, { param($q) $v }) } else { "$x`r`n$v" } }; $x + "`r`n`r`n" })
+}
 $skins = 'C:\Users\piotr\OneDrive\Dokumenty\Rainmeter\Skins\RedTeam'
+# sonda danych: kompilacja przy pierwszym uruchomieniu i po zmianie zrodla
+$exe = "$PSScriptRoot\hud-probe.exe"; $src = "$PSScriptRoot\holo\HudProbe.cs"
+if (-not (Test-Path $exe) -or (Get-Item $exe).LastWriteTime -lt (Get-Item $src).LastWriteTime) { & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" -nologo -optimize+ -target:winexe -platform:x64 "-out:$exe" $src | Out-Null }
+& $exe $PSScriptRoot | Out-Null
 foreach ($n in 'Top', 'Fetch', 'Sys') {
   $f = "$skins\$n\$n.ini"; $t = [IO.File]::ReadAllText($f, [Text.Encoding]::Unicode)
   if ($t.Contains('[HoloCorners]')) { continue }
@@ -26,6 +39,44 @@ foreach ($n in 'Top', 'Fetch', 'Sys') {
   $steps = ([int]$hide - 1)..0      # gotowe wartosci w krokach: ActionTimer czyta #zmienne# tylko przy odswiezeniu miary
   $act = "[mType]`r`nMeasure=Plugin`r`nPlugin=ActionTimer`r`nActionList1=" + (($steps | ForEach-Object { "S$_" }) -join ' | Wait 100 | ') + "`r`n" + (($steps | ForEach-Object { "S$_=[!SetVariable Hide1 $_][!UpdateMeter MeterPrompt1][!Redraw]" }) -join "`r`n") + "`r`n"
   $t = [regex]::Replace($t, '(?s)\[mType\]\r?\n.*?(?=\r?\n\[)', { param($m) $act })
+  # ---------- bez powtorzen i bez zewnetrznych procesow
+  $t = Drop $t @('mClock', 'mBlink')
+  $t = [regex]::Replace($t, (SecRx 'MeterCursor'), { param($m) ($m.Value -replace '(?m)^(MeasureName|UpdateDivider)=.*\r?\n', '' -replace '(?m)^Text=.*?(\r?)$', "Text=$([char]0x2588)`$1").TrimEnd() + "`r`n`r`n" })
+  if ($n -eq 'Fetch') {      # wizytowka komputera: same stale dane i czas pracy
+    $t = Drop $t @('mCPU', 'mRamUsedB', 'mRamTotalB', 'mRamUsed', 'mRamTotal', 'mRamPct', 'mNetIn', 'mNetOut', 'mNetInKB', 'mNetOutKB', 'mDiskUsedB', 'mDiskTotalB', 'mDiskUsed', 'mDiskTotal', 'mDiskPct', 'mBat', 'mAC')
+    if ($Live) { $t = Drop $t @('mHM', 'mDate', 'ClockBig', 'ClockDate') }
+    $ram = [math]::Round((Get-CimInstance Win32_PhysicalMemory | Measure-Object Capacity -Sum).Sum / 1GB); $d = Get-CimInstance Win32_DiskDrive | Where-Object Index -eq 0; $v = Get-CimInstance Win32_VideoController | Select-Object -First 1
+    $vals = @("$ram GB RAM", "$([math]::Round($d.Size / 1e9)) GB NVMe SSD", ($v.Name -replace '\(TM\)', ''), "$($v.CurrentHorizontalResolution) x $($v.CurrentVerticalResolution), $($v.CurrentRefreshRate) Hz")
+    $t = [regex]::Replace($t, '(?m)^Text=Windows 11[^\r\n]*', { param($m) $a = $m.Value -split '#CRLF#'; $a[3] = $a[3] -replace '\s+\[mCPU:0\]%', ''; for ($i = 0; $i -lt 4; $i++) { $a[4 + $i] = $vals[$i] }; $a -join '#CRLF#' })
+    $net = [string][char]0xF1EB; $t = [regex]::Replace($t, (SecRx 'MeterKeys'), { param($m) $m.Value.Replace('Disk C ', 'Disk ').Replace("$net Net ", "$([char]0xF2DB) GPU ") -replace '\S Battery ', "$([char]0xF108) Display " })
+    $t = Opt $t 'mUp' @{ Format = '%4!i!d %3!02i!h %2!02i!m' }
+    $t = Opt $t 'MeterValues' @{ InlinePattern = '\d+d \d+h \d+m' }
+    $t = $t -replace '(?m)^Update=1000', $(if ($Live) { 'Update=20000' } else { 'Update=5000' })
+  }
+  if ($n -eq 'Top') {
+    # lista procesow z malej sondy (ok. 0,14 s procesora) zamiast powershell.exe (ok. 0,7 s); ta sama sonda zapisuje hud.txt dla Core i Sys
+    $t = Opt $t 'mProcs' @{ Program = "$PSScriptRoot\hud-probe.exe"; Parameter = "`"$PSScriptRoot`"" }
+    $t = Opt $t 'mProcsTick' @{ UpdateDivider = 5 }; $t = Opt $t 'mWeb' @{ UpdateRate = 5 }
+    foreach ($i in 1..8) { foreach ($q in 'ProcN', 'ProcM', 'ProcB') { $t = Opt $t "$q$i" @{ UpdateDivider = 5 } } }
+    $t = Drop $t @('mNetIn', 'mNetOut', 'mNetInKB', 'mNetOutKB', 'LblNet', 'TxtNetVal')      # siec: Sys, chwilowe CPU: hologram, tu zostaje historia
+    foreach ($q in 'LblGh1', 'LblGh2') { $t = Opt $t $q @{ Y = (P 258) } }
+    $t = Opt $t 'GraphTop' @{ Y = (P 280); H = (P 52) }
+    $t = $t -replace '(?m)^Update=1000', 'Update=2000'
+  }
+  if ($n -eq 'Sys') {
+    $t = Drop $t @('mCPU', 'mRamUsedB', 'mRamTotalB', 'mRamUsed', 'mRamTotal', 'mRamPct', 'mWsl', 'mWslTick', 'LblGCpu', 'ValGCpu', 'GraphCpu', 'LblGRam', 'ValGRam', 'GraphRam')
+    if ($Live) { $t = Drop $t @('mBat', 'mAc', 'LblBat', 'BarBat', 'TxtBat') }
+    # stan WSL z hud.txt (sonda uruchamiana przez skin Top) zamiast powershell.exe co 10 s
+    $wsl = '[mHud]', 'Measure=Plugin', 'Plugin=WebParser', "URL=file://$PSScriptRoot\hud.txt", 'RegExp=^(\d+);', 'UpdateRate=5', '', '[mVmMB]', 'Measure=Plugin', 'Plugin=WebParser', 'URL=[mHud]', 'StringIndex=1', '', '[mVm]', 'Measure=Calc', 'Formula=(mVmMB/1024)', 'IfCondition=(mVm > 0)', 'IfTrueAction=[!SetOption TxtWsl Text "UP   [*mVm:1*] GB RAM"]', 'IfFalseAction=[!SetOption TxtWsl Text "DOWN"]', '' -join "`r`n"
+    $t = $t.Replace('[MeterBG]', "$wsl`r`n[MeterBG]")
+    $t = [regex]::Replace($t, (SecRx 'TxtWsl'), { param($m) $m.Value -replace '(?m)^MeasureName=.*\r?\n', '' -replace '(?m)^Text=.*?(\r?)$', 'Text=DOWN$1' })
+    $t = Opt $t 'TxtWsl' @{ UpdateDivider = 1 }
+    $y = if ($Live) { 118 } else { 132 }; $gy = $y + 22
+    $t = Opt $t 'LblGNet' @{ X = (P 16); Y = (P $y) }; $t = Opt $t 'ValGNet' @{ Y = (P $y); Text = "$([char]0x2193) [mNetInKB:0] KB/s   $([char]0x2191) [mNetOutKB:0] KB/s" }
+    $t = Opt $t 'GraphNet' @{ X = (P 16); Y = (P $gy); W = (P 628); H = (P (196 - $gy)) }
+    if ($Live) { foreach ($q in @(@('LblDisk', 88), @('TxtDisk', 88), @('BarDisk', 91))) { $t = Opt $t $q[0] @{ Y = (P $q[1]) } } }
+    $t = $t -replace '(?m)^Update=1000', 'Update=2000' -replace '(?m)^UpdateRate=600', 'UpdateRate=300'
+  }
   $a = 26; $w = 3
   $c = @('0,0,{0},{1}', '0,0,{1},{0}', '(#W#-{0}),0,{0},{1}', '(#W#-{1}),0,{1},{0}', '0,(#H#-{1}),{0},{1}', '0,(#H#-{0}),{1},{0}', '(#W#-{0}),(#H#-{1}),{0},{1}', '(#W#-{1}),(#H#-{0}),{1},{0}')
   $t = $t.TrimEnd() + "`r`n`r`n[HoloCorners]`r`nMeter=Shape`r`nX=0`r`nY=0`r`nUpdateDivider=-1`r`n"

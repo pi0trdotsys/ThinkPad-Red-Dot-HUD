@@ -41,13 +41,13 @@ Add-Type -Name Spi -Namespace RT -MemberDefinition '[DllImport("user32.dll")] pu
 
 # --- skin Core, pozycje i tapeta (apply-layout czyta theme-state.json)
 if (Get-Process Rainmeter -ErrorAction SilentlyContinue) {
-  if (-not $holo) { & $rm '!DeactivateConfig' 'RedTeam\Core' }
+  if (-not $holo) { foreach ($n in 'Core', 'HoloT14s', 'HoloClock') { & $rm '!DeactivateConfig' "RedTeam\$n" } }
 }
 & $ps5 -NoProfile -ExecutionPolicy Bypass -File "$root\apply-layout.ps1" -Force
 
 # --- ekran blokady
 if (-not $NoLockScreen) {
-  $img = if ($holo) { "$root\wallpapers\holo-lock.png" } else { "$root\wallpaper.png" }
+  $img = if ($holo) { "$root\wallpapers\holo4-lock.png" } else { "$root\wallpaper.png" }
   if ($holo -and -not (Test-Path $img)) { & "$root\make-wallpaper-holo.ps1" -Width 1920 -Height 1080 -Out $img | Out-Null }
   try { & $ps5 -NoProfile -ExecutionPolicy Bypass -File "$root\set-lockscreen.ps1" -Image $img } catch { "ekran blokady: $($_.Exception.Message)" }
 }
