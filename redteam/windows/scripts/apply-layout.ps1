@@ -186,4 +186,9 @@ if ($Force -or -not $st -or $st.wp -ne $wpKey) {
 'Uklad zastosowany: skala {0}' -f $s.ToString('0.##', $inv)
 
 # --- profil dock/mobile (plan zasilania, skin Top, uklad komorebi); nie dotyczy trybow testowych
-if (-not $Simulate -and -not $Fake) { & (Join-Path $root 'profile.ps1') -Quiet }
+function ProfileMode { try { (Get-Content (Join-Path $root 'profile-state.json') -Raw -ErrorAction Stop | ConvertFrom-Json).mode } catch { '' } }
+if (-not $Simulate -and -not $Fake) {
+  $was = ProfileMode; & (Join-Path $root 'profile.ps1') -Quiet
+  # profil dock dopiero teraz wlaczyl Top, a Rainmeter pomija pozycje niezaladowanego skina, wiec ustawiamy ja ponownie
+  if ((ProfileMode) -eq 'dock' -and $was -ne 'dock') { Start-Sleep 2; & $rm '!SetWindowPosition' "$($pos.Top[0])$at" "$($pos.Top[1])$at" '0' '0' 'RedTeam\Top' }
+}
