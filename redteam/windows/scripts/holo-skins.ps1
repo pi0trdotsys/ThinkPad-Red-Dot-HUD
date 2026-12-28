@@ -23,7 +23,9 @@ foreach ($n in 'Top', 'Fetch', 'Sys') {
   $hide = [regex]::Match($t, '(?m)^Hide1=(\d+)').Groups[1].Value
   $t = [regex]::Replace($t, '(?m)^((?:Default)?UpdateDivider)=(\d+)', { param($m) $m.Groups[1].Value + '=' + [math]::Max(1, [int][math]::Floor([int]$m.Groups[2].Value / 10)) })
   $t = $t -replace '(?m)^Update=100(\r?)$', "Update=1000`r`nOnRefreshAction=[!CommandMeasure mType `"Execute 1`"]`$1"
-  $t = [regex]::Replace($t, '(?s)\[mType\]\r?\n.*?(?=\r?\n\[)', "[mType]`r`nMeasure=Plugin`r`nPlugin=ActionTimer`r`nActionList1=Repeat Step,100,$hide`r`nStep=[!SetVariable Hide1 `"(#Hide1#-1)`"][!UpdateMeter MeterPrompt1][!Redraw]`r`nDynamicVariables=1`r`n")
+  $steps = ([int]$hide - 1)..0      # gotowe wartosci w krokach: ActionTimer czyta #zmienne# tylko przy odswiezeniu miary
+  $act = "[mType]`r`nMeasure=Plugin`r`nPlugin=ActionTimer`r`nActionList1=" + (($steps | ForEach-Object { "S$_" }) -join ' | Wait 100 | ') + "`r`n" + (($steps | ForEach-Object { "S$_=[!SetVariable Hide1 $_][!UpdateMeter MeterPrompt1][!Redraw]" }) -join "`r`n") + "`r`n"
+  $t = [regex]::Replace($t, '(?s)\[mType\]\r?\n.*?(?=\r?\n\[)', { param($m) $act })
   $a = 26; $w = 3
   $c = @('0,0,{0},{1}', '0,0,{1},{0}', '(#W#-{0}),0,{0},{1}', '(#W#-{1}),0,{1},{0}', '0,(#H#-{1}),{0},{1}', '0,(#H#-{0}),{1},{0}', '(#W#-{0}),(#H#-{1}),{0},{1}', '(#W#-{1}),(#H#-{0}),{1},{0}')
   $t = $t.TrimEnd() + "`r`n`r`n[HoloCorners]`r`nMeter=Shape`r`nX=0`r`nY=0`r`nUpdateDivider=-1`r`n"
