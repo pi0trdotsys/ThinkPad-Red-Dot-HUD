@@ -1,7 +1,7 @@
 // Sonda danych dla skinow holo (C# 5, .NET Framework). Uruchamiana co 10 s przez skin Top, konczy sie od razu po zapisie:
 //   procs.txt  8 najwiekszych programow (nazwa;MB;procent wzgledem najwiekszego)
 //   hud.txt    pamiec maszyny WSL w MB (0 = wylaczona);liczba procesow;GPU w %;dysk w % czasu;alarm 0-2;stan;szczegol;haslo
-//   hud-sky.txt  animacje 0/1;dzwiek 0/1;opad 0-4;burza;slonce x;y;krycie;ksiezyc x;y;krycie;faza 0-23;zorza lewa;prawa;podpis slonca;ksiezyca (dla skinow HoloSky)
+//   hud-sky.txt  animacje 0/1;dzwiek 0/1;opad 0-4;burza;slonce x;y;krycie;ksiezyc x;y;krycie;faza 0-23;zorza lewa;prawa;podpis slonca;ksiezyca;okna miasta 0-3;pasy ruchu 1-3 (dla skinow HoloSky)
 // Zastepuje powershell.exe i liczniki UsageMonitor "Process" i "GPU Engine", ktore kosztowaly wielokrotnie wiecej.
 using System;
 using System.Collections.Generic;
@@ -89,16 +89,18 @@ static class HudProbe {
   static int wcode = -1;      // kod pogody z prognozy na te godzine
   static void Place(double way, out double x, out double y) { x = way < .5 ? .03 + .48 * way : .73 + .48 * (way - .5); y = .064 + .016 * Math.Pow(2 * x - 1, 4); }
   static void SkyFile(string dir, bool anim, bool audio, DateTime utc) {
-    var ci = System.Globalization.CultureInfo.InvariantCulture; double sx = 0, sy = 0, mx = 0, my = 0, sa = 0, ma = 0, gl = 0, gr = 0; int ph = 0; string ts = "", tm = "";
+    var ci = System.Globalization.CultureInfo.InvariantCulture; double sx = 0, sy = 0, mx = 0, my = 0, sa = 0, ma = 0, gl = 0, gr = 0; int ph = 0; string ts = "", tm = ""; double city = 0; var lt = utc.ToLocalTime(); int hr = lt.Hour, traf = hr < 5 ? 1 : (hr >= 7 && hr < 10) || (hr >= 15 && hr < 20) ? 3 : 2;      // w szczycie jezdza trzy pasy, w nocy jeden
     try { var c = File.ReadAllText(Path.Combine(dir, "hud-city.txt")).Trim().Split(';'); double lat = double.Parse(c[1], ci), lon = double.Parse(c[2], ci), sun = Sun.SunAlt(utc, lat, lon), moon = Sun.MoonAlt(utc, lat, lon), w;
       double veil = wcode <= 0 ? 1 : wcode <= 2 ? .85 : wcode == 3 ? .5 : wcode <= 48 ? .35 : wcode < 95 ? .3 : .15;
       w = Sun.Way(false, utc, lat, lon); if (w >= 0) { Place(w, out sx, out sy); sa = 235 * veil; ts = "SOL " + (int)Math.Round(sun) + "\u00B0"; }
       w = Sun.Way(true, utc, lat, lon); if (w >= 0) { Place(w, out mx, out my); ma = (sun > 0 ? 70 : sun > -8 ? 160 : 245) * veil; } ph = (int)Math.Round(Sun.MoonPhase(utc) * 24) % 24;
+      // okna miasta 0-3: zapalaja sie, gdy slonce schodzi ponizej 3 stopni; po 22 gasna, nad ranem swieci tylko czesc
+      double h = lt.TimeOfDay.TotalHours, late = h < 4 ? .8 : h < 7 ? .8 + (h - 4) * .6 : h < 21.5 ? 3 : 3 - (h - 21.5) * .88; city = Math.Round(Math.Max(0, Math.Min(1, (3 - sun) / 7)) * late, 1);
       double g = 210 * Math.Exp(-Math.Pow((sun + 2.5) / 6, 2)) * (.4 + .6 * veil); tm = "LUNA " + (int)Math.Round(50 * (1 - Math.Cos(2 * Math.PI * Sun.MoonPhase(utc)))) + "%"; if (Sun.SunAlt(utc.AddMinutes(10), lat, lon) > sun) gl = g; else gr = g;
     } catch { }
     int k = wcode < 51 ? 0 : (wcode >= 71 && wcode <= 77) || wcode == 85 || wcode == 86 ? 4 : wcode <= 57 ? 1 : wcode == 65 || wcode == 82 || wcode >= 95 ? 3 : 2;
     Func<double, string> f = v => v.ToString("0.####", ci); Func<double, string> n = v => ((int)Math.Round(v)).ToString();
-    Save(Path.Combine(dir, "hud-sky.txt"), string.Join(";", new[] { anim ? "1" : "0", audio ? "1" : "0", k.ToString(), wcode >= 95 ? "1" : "0", f(sx), f(sy), n(sa), f(mx), f(my), n(ma), ph.ToString(), n(gl), n(gr), ts, tm }) + "\n");
+    Save(Path.Combine(dir, "hud-sky.txt"), string.Join(";", new[] { anim ? "1" : "0", audio ? "1" : "0", k.ToString(), wcode >= 95 ? "1" : "0", f(sx), f(sy), n(sa), f(mx), f(my), n(ma), ph.ToString(), n(gl), n(gr), ts, tm, f(city), traf.ToString() }) + "\n");
   }
   // czy widac choc kawalek pulpitu z animacjami: punkty z hud-zones.txt (przepuszczajace klikniecia skiny sa tu niewidzialne)
   [StructLayout(LayoutKind.Sequential)] struct Pt { public int X, Y; }

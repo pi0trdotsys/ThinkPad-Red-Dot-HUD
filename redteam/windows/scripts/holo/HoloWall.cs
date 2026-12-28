@@ -123,7 +123,7 @@ public static class HoloWall {
   }
 
   // ---------- T14s w rozlozeniu na warstwy (cm)
-  static void Laptop(float cx, float cy, double scale, bool labels, float lx, float rx) {
+  static void Laptop(float cx, float cy, double scale, bool labels, float lx, float rx) { labs.Clear();
     Cam(cx, cy, scale, -0.56, 0.42);
     const double w = 32.9, d = 22.6; double L = -w / 2, F = -d / 2; Color no = Color.FromArgb(0, 0, 0, 0);
     double[] lev = { -21, -14.6, -7.6, 4.2 };                     // podstawa, bateria, plyta, klawiatura
@@ -178,12 +178,13 @@ public static class HoloWall {
     Lab(m[2](1.4, 6), rx, "RYZEN 4750U", live ? "@cpu" : "8C | 16T | ZEN2", 1); Lab(m[2](L + 2.4, 3), lx, "COOLING", "HEATPIPE + FAN", -1);
     Lab(m[1](-L - 3.2, F + 5), rx, "BATTERY", live ? "@bat" : "57 Wh | LI-ION", 1); Lab(m[0](L + 1.5, 0), lx, "CHASSIS", "CARBON | MG", -1);
   }
+  static readonly System.Collections.Generic.List<PointF> labs = new System.Collections.Generic.List<PointF>();      // prostokaty podpisow: rog i rozmiar
   static void Lab(PointF p, float x, string a, string b, int dir) {
     string key = b[0] == '@' ? b.Substring(1) : null; if (key != null) b = "100% LOAD";      // miejsce na odczyt na zywo
     float ty = p.Y + (dir > 0 ? -26 : 22) * u;
     using (var f1 = new Font(ff, 13.5f * u, FontStyle.Bold, GraphicsUnit.Pixel)) using (var f2 = new Font(ff, 12f * u, FontStyle.Regular, GraphicsUnit.Pixel)) {
       float tw = Math.Max(g.MeasureString(a, f1).Width, g.MeasureString(b, f2).Width); float x0 = dir > 0 ? x - tw : x;      // rx = prawa krawedz, lx = lewa krawedz
-      float near = dir > 0 ? x0 : x0 + tw;
+      float near = dir > 0 ? x0 : x0 + tw; labs.Add(new PointF(x0 - 5 * u, ty - 5 * u)); labs.Add(new PointF(tw + 10 * u, 42 * u));
       using (var n = new Pen(Red(190), 1.1f * u)) { float kx = near + (dir > 0 ? -16 : 16) * u; g.DrawLines(n, new[] { p, new PointF(kx, ty + 16 * u), new PointF(near, ty + 16 * u) }); g.DrawLine(n, x0, ty + 16 * u, x0 + tw, ty + 16 * u); }
       using (var h = new SolidBrush(Hot(255))) g.FillEllipse(h, p.X - 3 * u, p.Y - 3 * u, 6 * u, 6 * u);
       using (var h = new SolidBrush(Red(255))) g.DrawString(a, f1, h, x0 - 2 * u, ty - 2 * u); if (key != null) Anc(key, new PointF(x0 - 1 * u, ty + 18 * u)); else using (var h = new SolidBrush(Color.FromArgb(225, 255, 150, 130))) g.DrawString(b, f2, h, x0 - 1 * u, ty + 18 * u);
@@ -242,7 +243,7 @@ public static class HoloWall {
     float ins = 14 * u, arm = 48 * u, th = 3 * u; using (var n = new Pen(Color.FromArgb(255, 100, 18, 15), 1)) g.DrawRectangle(n, ins, ins, W - 2 * ins, H - 2 * ins);
     using (var b = new SolidBrush(Red(235))) for (int c = 0; c < 4; c++) { bool R = c % 2 == 1, B = c >= 2; g.FillRectangle(b, R ? W - ins - arm : ins, B ? H - ins - th : ins, arm, th); g.FillRectangle(b, R ? W - ins - th : ins, B ? H - ins - arm : ins, th, arm); }
     g.Dispose(); }
-    if (live) { Anc("projL", new PointF(hx, H * 0.80f), new PointF(190 * u, 0)); Anc("projR", new PointF(W * 0.878f, H * 0.80f), new PointF(190 * u, 0)); var pa = Px(bmp); var pb = Px(white); white.Dispose(); int hh = (int)hor + 2; Mask(pa, pb, 0, (int)(slot[0] - 13 * u), hh, outFile + ".maskL.png"); Mask(pa, pb, (int)Math.Ceiling(slot[0] + slot[2] + 13 * u), W, hh, outFile + ".maskR.png"); }
+    if (live) { Anc("labels", labs.ToArray()); Anc("projL", new PointF(hx, H * 0.80f), new PointF(190 * u, 0)); Anc("projR", new PointF(W * 0.878f, H * 0.80f), new PointF(190 * u, 0)); var pa = Px(bmp); var pb = Px(white); white.Dispose(); int hh = (int)hor + 2; Mask(pa, pb, 0, (int)(slot[0] - 13 * u), hh, outFile + ".maskL.png"); Mask(pa, pb, (int)Math.Ceiling(slot[0] + slot[2] + 13 * u), W, hh, outFile + ".maskR.png"); }
     // skladanie: obraz + poswiata + tlo + linie skanowania + winieta + dithering
     var a = Px(bmp); var b1 = Blur(bmp, 2, Math.Max(1, (int)(2 * u))); var b2 = Blur(bmp, 8, Math.Max(2, (int)(3 * u))); var b3 = Blur(bmp, 16, Math.Max(3, (int)(6 * u)));
     double[] gx = wide ? new[] { hx, W * 0.878 } : new[] { (double)hx }; int sp = Math.Max(3, (int)Math.Round(3 * u));

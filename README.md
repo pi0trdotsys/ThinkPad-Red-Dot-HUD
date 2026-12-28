@@ -118,6 +118,8 @@ Blue marks data from the outside world. `hud-net.ps1` fetches a 14-day forecast 
 
 The sun and the moon ride a tracked orbit at the top of the screen. Their position, height and moon phase are calculated locally. Rain, snow and lightning follow the saved forecast for the current hour, so they work offline too. When something is playing, the hologram screen shows its spectrum and the projectors follow the bass. Rain and music run only on AC power and only while the desktop is visible; otherwise their skins are not loaded. The probe checks sound levels without opening an audio stream, and nothing is recorded.
 
+A city stands behind the mountains. Its windows and neon signs light up after sunset and go dark late at night, and air traffic is densest at rush hour. The traffic runs under the same conditions as rain and music.
+
 ## Keyboard shortcuts
 
 | Keys | Action |

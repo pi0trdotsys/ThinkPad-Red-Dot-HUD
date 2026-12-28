@@ -118,6 +118,8 @@ Błękit oznacza dane ze świata. `hud-net.ps1` pobiera prognozę na 14 dni z Op
 
 Słońce i księżyc jadą po śledzonej orbicie u góry ekranu. Ich położenie, wysokość i faza księżyca są liczone lokalnie. Deszcz, śnieg i błyskawice wynikają z zapisanej prognozy na bieżącą godzinę, więc działają też bez internetu. Gdy coś gra, ekran hologramu pokazuje widmo dźwięku, a projektory reagują na bas. Opady i muzyka działają tylko na zasilaczu i gdy widać pulpit; w innych chwilach ich skiny nie są załadowane. Sonda sprawdza poziom dźwięku bez otwierania strumienia, a nic nie jest nagrywane.
 
+Za górami stoi miasto. Jego okna i neony zapalają się po zachodzie słońca i gasną późną nocą, a ruch powietrzny jest najgęstszy w godzinach szczytu. Pojazdy działają na tych samych warunkach co opady i muzyka.
+
 ## Skróty klawiszowe
 
 | Klawisze | Działanie |

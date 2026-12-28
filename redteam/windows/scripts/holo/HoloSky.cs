@@ -50,6 +50,63 @@ public static class HoloSky {
     return bmpSide(S) + ";" + bmpSide(M);
   }  static int bmpSide(float s) { return (int)Math.Ceiling(2 * s); }
 
+  // miasto za gorami: city = sylwetki dwoch planow, lit0-lit2 = trzy partie okien, neon = szyldy i poswiata ulic (zapalaja sie po zmroku)
+  class Tower { public float X, W, Top; public int Kind; public bool Front; }
+  static readonly Color Magenta = Color.FromArgb(255, 62, 138);
+  public static float[] Labels = new float[0];      // podpisy hologramu w tej strefie: x, y, szerokosc, wysokosc
+  public static float[] Disc = null;                // reaktor: x, y, promien
+  static bool Free(float x, float y, float w, float h) {
+    for (int i = 0; i + 3 < Labels.Length; i += 4) if (x < Labels[i] + Labels[i + 2] + 5 * u && x + w > Labels[i] - 5 * u && y < Labels[i + 1] + Labels[i + 3] + 5 * u && y + h > Labels[i + 1] - 5 * u) return false;
+    if (Disc != null) { double dx = x + w / 2 - Disc[0], dy = y + h / 2 - Disc[1]; if (Math.Sqrt(dx * dx + dy * dy) < Disc[2] + 28 * u) return false; }
+    return true;
+  }
+  // maska: pod podpisami i za tarcza reaktora miasto prawie znika, zeby tekst byl czytelny
+  public static void Shade(string file, float unit) {
+    u = unit; Bitmap m; using (var s = new Bitmap(file)) m = new Bitmap(s); var bd = m.LockBits(new Rectangle(0, 0, m.Width, m.Height), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb); var px = new int[m.Width * m.Height]; System.Runtime.InteropServices.Marshal.Copy(bd.Scan0, px, 0, px.Length); float soft = 9 * u;
+    for (int y = (int)(230 * u); y < m.Height; y++) for (int x = 0; x < m.Width; x++) { double k = 1;
+        for (int i = 0; i + 3 < Labels.Length; i += 4) { double dx = Math.Max(0, Math.Max(Labels[i] - x, x - Labels[i] - Labels[i + 2])), dy = Math.Max(0, Math.Max(Labels[i + 1] - y, y - Labels[i + 1] - Labels[i + 3])), d = Math.Min(1, Math.Sqrt(dx * dx + dy * dy) / soft); k = Math.Min(k, .1 + .9 * d); }
+        if (Disc != null) { double dx = x - Disc[0], dy = y - Disc[1], d = (Math.Sqrt(dx * dx + dy * dy) - Disc[2]) / (3 * u); k = Math.Min(k, .28 + .72 * Math.Max(0, Math.Min(1, d))); }
+        if (k < 1) { int q = y * m.Width + x; uint v = (uint)px[q]; px[q] = (int)((v & 0xFFFFFF) | ((uint)((v >> 24) * k) << 24)); } }
+    System.Runtime.InteropServices.Marshal.Copy(px, 0, bd.Scan0, px.Length); m.UnlockBits(bd); m.Save(file, ImageFormat.Png); m.Dispose();
+  }
+  public static void City(string dir, float unit, int zw, int zh, int side) {
+    u = unit; var rnd = new Random(side < 0 ? 21 : 34); var all = new System.Collections.Generic.List<Tower>();
+    foreach (bool front in new[] { false, true }) for (float x = -14 * u; x < zw; ) { float w = (front ? 26 + 30 * (float)rnd.NextDouble() : 18 + 24 * (float)rnd.NextDouble()) * u; double e = Math.Abs(2.0 * (x + w / 2) / zw - 1);      // wyzej przy brzegach strefy, srodek zaslania hologram albo reaktor
+        float h = (float)((front ? 105 + 70 * rnd.NextDouble() + 70 * e * rnd.NextDouble() : 150 + 90 * rnd.NextDouble() + 110 * e * rnd.NextDouble()) * u); all.Add(new Tower { X = x, W = w, Top = zh - h - (front ? 62 : 48) * u, Kind = rnd.Next(5), Front = front }); x += w + (front ? 3 + 16 * (float)rnd.NextDouble() : 1 + 7 * (float)rnd.NextDouble()) * u; }
+    Func<Tower, PointF[]> shape = z => { float l = z.X, r = z.X + z.W, t = z.Top, q = z.W * .24f, s = 16 * u;
+      return z.Kind == 0 ? new[] { new PointF(l, zh), new PointF(l, t), new PointF(r, t), new PointF(r, zh) } : z.Kind == 1 ? new[] { new PointF(l, zh), new PointF(l, t + s), new PointF(l + q, t + s), new PointF(l + q, t), new PointF(r - q, t), new PointF(r - q, t + s), new PointF(r, t + s), new PointF(r, zh) }
+        : z.Kind == 2 ? new[] { new PointF(l, zh), new PointF(l, t), new PointF(r, t + z.W * .55f), new PointF(r, zh) } : z.Kind == 3 ? new[] { new PointF(l, zh), new PointF(l, t + q), new PointF(l + q, t), new PointF(r - q, t), new PointF(r, t + q), new PointF(r, zh) }
+        : new[] { new PointF(l, zh), new PointF(l, t + 2 * s), new PointF(l + z.W * .42f, t + 2 * s), new PointF(l + z.W * .42f, t), new PointF(r, t), new PointF(r, zh) }; };
+    New(zw, zh);
+    foreach (var z in all) { var p = shape(z); using (var b = new LinearGradientBrush(new PointF(0, z.Top - 1), new PointF(0, zh), z.Front ? Color.FromArgb(250, 17, 6, 12) : Color.FromArgb(235, 25, 9, 20), z.Front ? Color.FromArgb(250, 30, 8, 18) : Color.FromArgb(235, 44, 12, 34))) g.FillPolygon(b, p);
+      using (var n = new Pen(z.Front ? Al(150, Color.FromArgb(255, 58, 60)) : Al(95, Color.FromArgb(196, 70, 150)), (z.Front ? 1.3f : 1f) * u)) { g.DrawLines(n, p); if (z.Kind % 2 == 0) { float ax = z.X + z.W * (z.Kind == 2 ? .06f : .7f); float at = z.Kind == 2 ? z.Top : z.Top; g.DrawLine(n, ax, at, ax, at - (14 + z.W / u * .5f) * u); } } }
+    Save(dir, "city");
+    for (int layer = 0; layer < 3; layer++) { rnd = new Random(500 + side); New(zw, zh);
+      foreach (var z in all) { using (var gp = new GraphicsPath()) { gp.AddPolygon(shape(z)); if (z.Front) { g.SetClip(gp); Cut2(z); g.ResetClip(); }      // przedni plan zaslania okna tylnego
+          g.SetClip(gp); float cw = (z.Front ? 3.4f : 2.4f) * u, ch = (z.Front ? 2.2f : 1.6f) * u, gx = cw * 1.75f, gy = ch * 2.6f; int style = rnd.Next(3); double fill = .22 + .34 * rnd.NextDouble(); var main = rnd.NextDouble() < .2 ? Ice : rnd.NextDouble() < .25 ? Magenta : Color.FromArgb(255, 186, 140);
+          int row = 0; for (float y = z.Top + 6 * u; y < zh; y += gy, row++) { bool on = rnd.NextDouble() < fill; for (float x = z.X + 3.4f * u; x < z.X + z.W - cw - 1.5f * u; x += gx) { double v = rnd.NextDouble(), k = rnd.NextDouble(); int la = rnd.Next(3); bool lit = style == 0 ? v < fill : style == 1 ? on && v < .86 : v < fill * .7 && row % 2 == 0; if (!lit || la != layer) continue; using (var b = new SolidBrush(Al((int)((z.Front ? 235 : 135) * (.55 + .45 * k)), k > .93 ? Color.White : main))) g.FillRectangle(b, x, y, cw, ch); } }
+          g.ResetClip(); } }
+      Save(dir, "lit" + layer); }
+    // neony: listwy na krawedziach, szyldy pionowe, swiatla przeszkodowe i luna nad ulicami
+    rnd = new Random(77 + side); New(zw, zh); using (var b = new LinearGradientBrush(new PointF(0, zh - 215 * u), new PointF(0, zh + 1), Al(0, Magenta), Al(74, Magenta))) g.FillRectangle(b, 0, zh - 214 * u, zw, 214 * u);
+    string face = null; foreach (var ff in FontFamily.Families) if (ff.Name == "Yu Gothic UI" || ff.Name == "Yu Gothic" || ff.Name == "MS Gothic") { face = ff.Name; break; }
+    string[] sign = { "\u96FB\u8133", "\u591C\u5E02", "\u672A\u6765", "\u4FE1\u53F7" }; int si = side < 0 ? 0 : 2, made = 0;      // cyberprzestrzen, nocny targ, przyszlosc, sygnal
+    foreach (var z in all) { if (!z.Front) continue; var c = rnd.NextDouble() < .5 ? Ice : Magenta; bool edge = rnd.NextDouble() < .45; float ex = rnd.NextDouble() < .5 ? z.X + 1.5f * u : z.X + z.W - 1.5f * u, top = z.Top + 34 * u;
+      if (edge) foreach (var q in new[] { new[] { 7f, 34 }, new[] { 1.8f, 235 } }) using (var n = new Pen(Al((int)q[1], c), q[0] * u)) g.DrawLine(n, ex, top, ex, zh);
+      double e = Math.Abs(2.0 * (z.X + z.W / 2) / zw - 1); float sx = z.X + z.W / 2 - 11 * u, sy = z.Top + 24 * u; while (sy < zh - 150 * u && !Free(sx, sy, 22 * u, 44 * u)) sy += 6 * u; if (face != null && made < 2 && e > .62 && z.W > 28 * u && !edge && sx > 4 * u && sx < zw - 26 * u && sy < zh - 150 * u) { string s = sign[si + made++]; float fs = 15 * u; using (var b = new SolidBrush(Color.FromArgb(240, 14, 4, 12))) g.FillRectangle(b, sx, sy, 22 * u, 44 * u); foreach (var q in new[] { new[] { 6f, 50 }, new[] { 1.6f, 240 } }) using (var n = new Pen(Al((int)q[1], c), q[0] * u)) g.DrawRectangle(n, sx, sy, 22 * u, 44 * u); g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; using (var fo = new Font(face, fs, FontStyle.Bold, GraphicsUnit.Pixel)) using (var b = new SolidBrush(Al(255, c))) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) for (int i = 0; i < 2; i++) g.DrawString(s.Substring(i, 1), fo, b, new RectangleF(sx - 10 * u, sy + i * 20 * u, 42 * u, 24 * u), sf); }
+      if (z.Kind % 2 == 0) { float ax = z.X + z.W * (z.Kind == 2 ? .06f : .7f), ay = z.Top - (14 + z.W / u * .5f) * u; Glow(ax, ay, 7 * u, 7 * u, Red, 170); using (var b = new SolidBrush(Color.FromArgb(255, 255, 190, 170))) g.FillEllipse(b, ax - 1.6f * u, ay - 1.6f * u, 3.2f * u, 3.2f * u); } }
+    Save(dir, "neon");
+  }
+  static void Cut2(Tower z) { var m = g.CompositingMode; g.CompositingMode = CompositingMode.SourceCopy; using (var b = new SolidBrush(Color.Transparent)) g.FillRectangle(b, z.X - 1, z.Top - 1, z.W + 2, bmp.Height); g.CompositingMode = m; }
+
+  // swiatla pojazdow na jednym pasie, obrazek powtarza sie co szerokosc strefy; w prawo jasne reflektory, w lewo czerwone lampy
+  public static void Lane(string dir, float unit, int zw, int n, bool right, float size) {
+    u = unit; float h = 12 * u, y = h / 2; New(zw, h); var rnd = new Random(n * 13 + (right ? 5 : 3)); int cars = 5 + n; Color c = right ? Ice : Color.FromArgb(255, 66, 84);
+    for (int i = 0; i < cars; i++) { float x = zw * (i + .15f + .7f * (float)rnd.NextDouble()) / cars, l = (20 + 26 * (float)rnd.NextDouble()) * u * size, t = 1.5f * u * size; int d = right ? 1 : -1;
+      foreach (float o in new[] { -zw, 0f, zw }) { float hx = x + o, tx = hx - d * l; using (var b = new LinearGradientBrush(new PointF(Math.Min(hx, tx) - 1, 0), new PointF(Math.Max(hx, tx) + 1, 0), right ? Al(0, c) : Al(190, c), right ? Al(190, c) : Al(0, c))) g.FillRectangle(b, Math.Min(hx, tx), y - t / 2, l, t); Glow(hx, y, 5 * u * size, 5 * u * size, c, 150); using (var b = new SolidBrush(Color.FromArgb(255, 255, 244, 240))) g.FillRectangle(b, hx - 1.5f * u * size, y - t * .7f, 3 * u * size, t * 1.4f); } }
+    Save(dir, "lane" + n);
+  }
+
   // warstwy powtarzaja sie w pionie co wysokosc obrazka; ku srodkowi ekranu gasna (side: -1 lewa, 1 prawa strefa)
   public static void Rain(string dir, float unit, int w, int h, int side) {
     u = unit; float fade = 170 * u; Func<float, double> k = x => { double d = side < 0 ? w - x : x; return Math.Max(0, Math.Min(1, d / fade)); };
@@ -65,7 +122,7 @@ public static class HoloSky {
       Save(dir, near ? "snow-near" : "snow-far");
     }
     for (int n = 0; n < 3; n++) { var rnd = new Random(n * 7 + side + 40); New(w, h * 0.68); float x = w * (.25f + .22f * n), y = 0, end = h * 0.62f; var p = new System.Collections.Generic.List<PointF>(); while (y < end) { p.Add(new PointF(x, y)); y += (26 + 60 * (float)rnd.NextDouble()) * u; p.Add(new PointF(x, y)); float dx = (14 + 34 * (float)rnd.NextDouble()) * u * (rnd.NextDouble() < .5 ? -1 : 1); x += dx; y += Math.Abs(dx); } var q = p.ToArray();
-      Glow(q[q.Length - 1].X, h * .64f, w * .55f, h * .3f, Ice, 120); foreach (var z in new[] { new[] { 16f, 26 }, new[] { 7f, 60 }, new[] { 2.2f, 255 } }) using (var pn = new Pen(Al((int)z[1], z[0] < 3 ? Color.FromArgb(236, 250, 255) : Ice), z[0] * u)) { pn.LineJoin = LineJoin.Round; g.DrawLines(pn, q); int j = q.Length / 2; var br = new[] { q[j], new PointF(q[j].X + 40 * u, q[j].Y + 50 * u), new PointF(q[j].X + 52 * u, q[j].Y + 110 * u) }; if (z[0] < 10) { g.DrawLines(pn, br); foreach (var e in new[] { br[2], q[q.Length - 1], q[2], q[q.Length / 3] }) g.DrawEllipse(pn, e.X - 5 * u, e.Y - 5 * u, 10 * u, 10 * u); } }
+      Glow(q[q.Length - 1].X, h * .56f, w * .3f, h * .115f, Ice, 120); foreach (var z in new[] { new[] { 16f, 26 }, new[] { 7f, 60 }, new[] { 2.2f, 255 } }) using (var pn = new Pen(Al((int)z[1], z[0] < 3 ? Color.FromArgb(236, 250, 255) : Ice), z[0] * u)) { pn.LineJoin = LineJoin.Round; g.DrawLines(pn, q); int j = q.Length / 2; var br = new[] { q[j], new PointF(q[j].X + 40 * u, q[j].Y + 50 * u), new PointF(q[j].X + 52 * u, q[j].Y + 110 * u) }; if (z[0] < 10) { g.DrawLines(pn, br); foreach (var e in new[] { br[2], q[q.Length - 1], q[2], q[q.Length / 3] }) g.DrawEllipse(pn, e.X - 5 * u, e.Y - 5 * u, 10 * u, 10 * u); } }
       Save(dir, "bolt" + n); }
   }
 
