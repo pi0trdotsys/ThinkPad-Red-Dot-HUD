@@ -45,3 +45,9 @@ Active
 ## License
 
 MIT - see [LICENSE](LICENSE)
+
+## Holo theme
+
+`redteam/windows/scripts/theme.ps1 holo|classic|status` switches the whole look: 3D wallpaper with projectors aligned to the dashboards, Core reactor skin, terminal shader, cursors, boot sequence and lock screen. `classic` restores the previous look from a local backup. The avatar is rendered by `make-avatar.ps1`.
+
+![Holo wallpaper](redteam/windows/scripts/holo/preview-wallpaper.jpg)

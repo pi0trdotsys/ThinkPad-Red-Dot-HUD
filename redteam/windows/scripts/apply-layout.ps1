@@ -105,6 +105,15 @@ $pos = [ordered]@{
 $skinKey = '{0}x{1}x{2}|{3}|{4}' -f $prim.W, $prim.WorkH, $prim.Dpi, $s.ToString('0.##', $inv), $at
 $wpKey = ($mons | ForEach-Object { '{0},{1},{2}x{3}' -f $_.L, $_.T, $_.W, $_.H }) -join ';'
 
+# --- motyw (theme.ps1): holo dodaje tapete 3D i skin Core w wolnym pasie po prawej (tylko ultrawide)
+$theme = 'classic'; try { $theme = (Get-Content (Join-Path $root 'theme-state.json') -Raw -ErrorAction Stop | ConvertFrom-Json).theme } catch { }
+$coreS = 0
+if ($theme -eq 'holo') {
+  $skinKey += '|holo'; $wpKey += '|holo'
+  $zoneL = $x2 + $rightW; $zoneW = $prim.W - 14 * $prim.H / 1080 - $zoneL
+  if ($prim.W / [double]$prim.H -ge 2.0) { $coreS = [math]::Min($prim.H / 1080.0, ($zoneW - 40) / 540.0); if ($coreS -lt 0.6) { $coreS = 0 } }
+}
+
 if ($Simulate) {
   "monitor docelowy ${at}: $($prim.W)x$($prim.H) (obszar roboczy h=$($prim.WorkH)), DPI $($prim.Dpi) -> skala skinow $($s.ToString('0.##', $inv))"
   $pos.GetEnumerator() | ForEach-Object { '  {0,-6} x={1} y={2}' -f $_.Key, $_.Value[0], $_.Value[1] }
@@ -119,9 +128,20 @@ if (Test-Path $stateFile) { try { $st = Get-Content $stateFile -Raw | ConvertFro
 # --- skiny
 if ($Force -or $ForceScale -gt 0 -or -not $st -or $st.skin -ne $skinKey) {
   & (Join-Path $root 'scale-skins.ps1') -Scale $s | Out-Null
+  if ($theme -eq 'holo') { & (Join-Path $root 'holo-skins.ps1') | Out-Null }
   foreach ($n in 'Fetch', 'Top', 'Sys') { & $rm '!Refresh' "RedTeam\$n"; Start-Sleep -Milliseconds 700 }
   Start-Sleep 1
   foreach ($e in $pos.GetEnumerator()) { & $rm '!SetWindowPosition' "$($e.Value[0])$at" "$($e.Value[1])$at" '0' '0' "RedTeam\$($e.Key)"; Start-Sleep -Milliseconds 300 }
+  if ($theme -eq 'holo') {
+    if ($coreS -gt 0) {
+      $coreIni = Join-Path $env:USERPROFILE 'OneDrive\Dokumenty\Rainmeter\Skins\RedTeam\Core\Core.ini'; $isNew = -not (Test-Path $coreIni)
+      & (Join-Path $root 'gen-core.ps1') -Scale $coreS | Out-Null
+      if ($isNew) { & $rm '!RefreshApp'; Start-Sleep 4 }
+      & $rm '!ActivateConfig' 'RedTeam\Core' 'Core.ini'; & $rm '!Refresh' 'RedTeam\Core'; Start-Sleep -Milliseconds 700
+      $cw = 540 * $coreS; $cx = [int]($zoneL + ($zoneW - $cw) / 2); $cy = [int]($prim.H * 0.385 - $cw / 2)
+      & $rm '!SetWindowPosition' "$cx$at" "$cy$at" '0' '0' 'RedTeam\Core'; & $rm '!ZPos' '-2' 'RedTeam\Core'
+    } else { & $rm '!DeactivateConfig' 'RedTeam\Core' }
+  }
   $skinDone = $skinKey
 } else { $skinDone = $st.skin }
 
@@ -131,8 +151,15 @@ if ($Force -or -not $st -or $st.wp -ne $wpKey) {
   foreach ($m in [Wp]::Monitors()) {
     if ($m.StartsWith('ERR')) { Write-Warning "tapeta: $m"; continue }
     $p = $m.Split('|'); $id = $p[0]; $w = [int]$p[1]; $h = [int]$p[2]
-    $img = Join-Path $root "wallpapers\redteam-${w}x${h}.png"
-    if (-not (Test-Path $img)) { & (Join-Path $root 'make-wallpaper.ps1') -Width $w -Height $h -Out $img | Out-Null }
+    if ($theme -eq 'holo') {
+      $slot = ''; $tag = ''
+      if ($w -eq $prim.W -and $h -eq $prim.H) { $slot = "$x1,$my,$($x2 + $rightW - $x1),$($fetchH + $gap + [int][math]::Round(232 * $s))"; $tag = '-s' + $s.ToString('0.##', $inv) }
+      $img = Join-Path $root "wallpapers\holo-${w}x${h}$tag.png"
+      if (-not (Test-Path $img)) { & (Join-Path $root 'make-wallpaper-holo.ps1') -Width $w -Height $h -Out $img -Slot $slot | Out-Null }
+    } else {
+      $img = Join-Path $root "wallpapers\redteam-${w}x${h}.png"
+      if (-not (Test-Path $img)) { & (Join-Path $root 'make-wallpaper.ps1') -Width $w -Height $h -Out $img | Out-Null }
+    }
     [Wp]::Set($id, $img)
   }
   [Wp]::Fill()    # 4 = wypelnij (Fill)
