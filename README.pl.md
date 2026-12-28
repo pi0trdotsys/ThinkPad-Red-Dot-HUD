@@ -59,7 +59,7 @@ Potrzebujesz Windows 11 z Debianem w WSL, PowerShella 7, Gita, Rainmetera i czci
 
 | Co zmienić | Gdzie |
 |---|---|
-| ścieżkę `C:\Users\piotr` | dziewięć plików w `redteam\windows\scripts`, przede wszystkim `scale-skins.ps1` (Twój folder Rainmetera), `skin-base\Top.ini` i `skin-base\Sys.ini` |
+| ścieżkę `C:\Users\piotr` | jedenaście plików w `redteam\windows\scripts`, przede wszystkim `scale-skins.ps1` (Twój folder Rainmetera), `skin-base\Top.ini` i `skin-base\Sys.ini` |
 | 9 GB pamięci i 12 wątków dla WSL | `redteam\windows\.wslconfig`, dobrane do 16 GB i 16 wątków |
 | nazwę widoczną w tytułach okien | `skin-base\*.ini` |
 
@@ -98,6 +98,18 @@ Uruchom `git pull` i ponownie oba instalatory.
 
 Przywróć kopie `.bak-dotfiles` i `.bak-redteam`. `revert-look.ps1` włącza z powrotem przezroczystość i usuwa kolor z paska zadań. `revert-packageA.ps1` przywraca zwykłe ramki okien, ikony pulpitu i pasek zadań, który się nie chowa, oraz wyłącza skin Top.
 
+## Motyw holo
+
+![Tapeta holo: hologram rozłożonego ThinkPada, projektory i czerwony krajobraz z siatki](redteam/windows/scripts/holo/preview-wallpaper.jpg)
+
+Opcjonalny drugi wygląd dla `redteam`: tapeta 3D z projektorami ustawionymi pod dashboardami, przemalowane skiny, skin Core w kształcie reaktora (tylko na ultraszerokich monitorach), shader terminala, kursory, sekwencja startowa i ekran blokady.
+
+```powershell
+pwsh -File $HOME\RedTeam\theme.ps1 holo
+```
+
+Do poprzedniego wyglądu wrócisz przez `classic`. Skrypt przywraca kursory tylko z pliku `backup-v1-red-facet\cursors.json`, którego nie ma w tym repozytorium, więc najpierw zapisz nazwę swojego zestawu kursorów. `make-avatar.ps1` rysuje [pasujący avatar](redteam/windows/scripts/avatar/redteam-avatar.png).
+
 ## Skróty klawiszowe
 
 | Klawisze | Działanie |
@@ -124,6 +136,7 @@ Instalator dla Windows kopiuje skrypty PowerShell do folderu `RedTeam` w Twoim f
 |---|---|
 | `apply-layout.ps1` | dopasowuje skiny i tapety do monitorów. Skin `Watch.ini` może go uruchamiać po każdym podłączeniu monitora |
 | `scale-skins.ps1` | zmienia rozmiar skinów. Domyślnie 1.5, czyli skalowanie ekranu 150% |
+| `theme.ps1` | przełącza wygląd `holo` i `classic` |
 | `profile.ps1` | przełącza tryb stacjonarny i mobilny |
 | `boot.ps1` | odtwarza na pulpicie krótki log startowy |
 | `maintenance.ps1` | usuwa nieużywane dane Dockera i pliki tymczasowe starsze niż 7 dni oraz dopasowuje limit pamięci WSL. Zacznij od `-DryRun`, który tylko pokazuje plan |

@@ -59,7 +59,7 @@ You need Windows 11 with Debian in WSL, PowerShell 7, Git, Rainmeter and the Jet
 
 | What to change | Where |
 |---|---|
-| the path `C:\Users\piotr` | nine files in `redteam\windows\scripts`, above all `scale-skins.ps1` (your Rainmeter folder), `skin-base\Top.ini` and `skin-base\Sys.ini` |
+| the path `C:\Users\piotr` | eleven files in `redteam\windows\scripts`, above all `scale-skins.ps1` (your Rainmeter folder), `skin-base\Top.ini` and `skin-base\Sys.ini` |
 | 9 GB of memory and 12 threads for WSL | `redteam\windows\.wslconfig`, chosen for 16 GB and 16 threads |
 | the name shown in window titles | `skin-base\*.ini` |
 
@@ -98,6 +98,18 @@ Run `git pull` and both installers again.
 
 Restore the `.bak-dotfiles` and `.bak-redteam` copies. `revert-look.ps1` turns transparency back on and removes the colour from the taskbar. `revert-packageA.ps1` brings back normal window borders, desktop icons and a taskbar that does not hide, and turns off the Top skin.
 
+## Holo theme
+
+![Holo wallpaper: exploded ThinkPad hologram, projectors and a red wire-frame landscape](redteam/windows/scripts/holo/preview-wallpaper.jpg)
+
+An optional second look on top of `redteam`: a 3D wallpaper with projectors lined up with the dashboards, recoloured skins, the Core reactor skin (ultrawide monitors only), a terminal shader, cursors, a start-up sequence and a lock screen.
+
+```powershell
+pwsh -File $HOME\RedTeam\theme.ps1 holo
+```
+
+Use `classic` to go back. The script restores cursors only from `backup-v1-red-facet\cursors.json`, which is not in this repository, so note your cursor scheme first. `make-avatar.ps1` draws a [matching avatar](redteam/windows/scripts/avatar/redteam-avatar.png).
+
 ## Keyboard shortcuts
 
 | Keys | Action |
@@ -124,6 +136,7 @@ The Windows installer copies the PowerShell scripts to the `RedTeam` folder in y
 |---|---|
 | `apply-layout.ps1` | fits the skins and wallpapers to your monitors. The `Watch.ini` skin can run it whenever you plug one in |
 | `scale-skins.ps1` | changes the size of the skins. The default is 1.5, for 150% display scaling |
+| `theme.ps1` | switches between the `holo` and `classic` looks |
 | `profile.ps1` | switches between docked and mobile mode |
 | `boot.ps1` | plays a short start-up log on the desktop |
 | `maintenance.ps1` | removes unused Docker data and temporary files older than 7 days, and adjusts the WSL memory limit. Start with `-DryRun`, which only shows the plan |
