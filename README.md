@@ -102,7 +102,7 @@ Restore the `.bak-dotfiles` and `.bak-redteam` copies. `revert-look.ps1` turns t
 
 ![Holo wallpaper: exploded ThinkPad hologram, projectors and a red wire-frame landscape](redteam/windows/scripts/holo/preview-wallpaper.jpg)
 
-An optional second look on top of `redteam`: a 3D wallpaper with projectors lined up with the dashboards, recoloured skins, the Core reactor skin (ultrawide monitors only), a terminal shader, cursors, a start-up sequence and a lock screen.
+An optional second look on top of `redteam`: a 3D wallpaper with projectors lined up with the dashboards, recoloured skins, the Core reactor skin, a terminal shader, cursors, a start-up sequence and a lock screen.
 
 ```powershell
 pwsh -File $HOME\RedTeam\theme.ps1 holo
@@ -110,7 +110,7 @@ pwsh -File $HOME\RedTeam\theme.ps1 holo
 
 Use `classic` to go back. The script restores cursors only from `backup-v1-red-facet\cursors.json`, which is not in this repository, so note your cursor scheme first. `make-avatar.ps1` draws a [matching avatar](redteam/windows/scripts/avatar/redteam-avatar.png).
 
-On ultrawide monitors the hologram is live: the chip brightens with the CPU load, the battery cells fill to the real level and the fan light moves faster as the temperature rises (there is no fan speed sensor). The reactor turns faster under load and glows towards white at 80 °C with a small amber warning, back to normal below 75 °C. The clock floats above the middle projector with a 24-hour scale, the state of the computer and a line that depends on the day and hour (edit the texts in `holo\HudProbe.cs`), and each value is shown in one place only. On other monitors the panels keep the clock and the battery.
+On ultrawide monitors and on 16:9 screens at least 1600 px wide, such as the laptop itself, the hologram is live: the chip brightens with the CPU load, the battery cells fill to the real level and the fan light moves faster as the temperature rises (there is no fan speed sensor). The reactor turns faster under load and glows towards white at 80 °C with a small amber warning, back to normal below 75 °C. The clock floats above the middle projector with a 24-hour scale, the state of the computer and a line that depends on the day and hour (edit the texts in `holo\HudProbe.cs`), and each value is shown in one place only. On a 16:9 screen the panels are smaller, so that the hologram, the reactor and the city fit beside them. On smaller screens the panels keep their size, the clock and the battery.
 
 The data for GPU, disk, processes and WSL comes from `hud-probe.exe`, a small program that `holo-skins.ps1` compiles from `holo\HudProbe.cs` with the compiler built into Windows. It runs every 10 seconds and exits.
 

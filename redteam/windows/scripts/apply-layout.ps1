@@ -86,6 +86,11 @@ $BW = 1280.0; $BH = 668.0
 $dpiScale = $prim.Dpi / 96.0
 $fit = [math]::Min($prim.W / $BW, $prim.WorkH / $BH)
 $s = [math]::Min($dpiScale, $fit)
+$theme = 'classic'; try { $theme = (Get-Content (Join-Path $root 'theme-state.json') -Raw -ErrorAction Stop | ConvertFrom-Json).theme } catch { }
+# holo na zwyklym ekranie (16:9, 16:10): panele zajmuja 5/8 szerokosci, a po bokach zostaje miejsce na hologram, miasto i reaktor
+$ultra = $prim.W / [double]$prim.H -ge 2.0
+$full = $theme -eq 'holo' -and ($ultra -or $prim.W -ge 1600)
+if ($full -and -not $ultra) { $s = [math]::Min($s, $prim.W * 0.625 / 1200) }
 if ($ForceScale -gt 0) { $s = $ForceScale }
 $s = [math]::Max(0.6, [math]::Floor($s * 20 + 0.0001) / 20)
 $inv = [Globalization.CultureInfo]::InvariantCulture
@@ -94,7 +99,7 @@ $mx = [int][math]::Round(40 * $s); $my = $mx; $gap = [int][math]::Round(20 * $s)
 $rightW = [int][math]::Round(660 * $s); $fetchH = [int][math]::Round(336 * $s)
 $topW = [int][math]::Round(520 * $s)
 # zwykly ekran (16:9, 16:10): Top przy lewej, Fetch/Sys przy prawej krawedzi; ultrawide (>= 2:1): cala grupa wysrodkowana
-if ($prim.W / [double]$prim.H -ge 2.0) {
+if ($ultra -or $full) {
   $off = [int][math]::Round(($prim.W - ($topW + $gap + $rightW)) / 2.0)
   $x1 = $off; $x2 = $off + $topW + $gap
 } else { $x1 = $mx; $x2 = $prim.W - $mx - $rightW }
@@ -106,13 +111,12 @@ $pos = [ordered]@{
 $skinKey = '{0}x{1}x{2}|{3}|{4}' -f $prim.W, $prim.WorkH, $prim.Dpi, $s.ToString('0.##', $inv), $at
 $wpKey = ($mons | ForEach-Object { '{0},{1},{2}x{3}' -f $_.L, $_.T, $_.W, $_.H }) -join ';'
 
-# --- motyw (theme.ps1): holo dodaje tapete 3D i skin Core w wolnym pasie po prawej (tylko ultrawide)
-$theme = 'classic'; try { $theme = (Get-Content (Join-Path $root 'theme-state.json') -Raw -ErrorAction Stop | ConvertFrom-Json).theme } catch { }
+# --- motyw (theme.ps1): holo dodaje tapete 3D i skin Core w wolnym pasie po prawej (ultrawide oraz 16:9 od 1600 px)
 $coreS = 0
 if ($theme -eq 'holo') {
-  $skinKey += '|holo10'; $wpKey += '|holo7'
+  $skinKey += '|holo11'; $wpKey += '|holo8'
   $zoneL = $x2 + $rightW; $zoneW = $prim.W - 14 * $prim.H / 1080 - $zoneL
-  if ($prim.W / [double]$prim.H -ge 2.0) { $coreS = [math]::Min($prim.H / 1080.0, ($zoneW - 40) / 540.0); if ($coreS -lt 0.6) { $coreS = 0 } }
+  if ($full) { $coreS = [math]::Min($prim.H / 1080.0, ($zoneW - $(if ($ultra) { 40 } else { 10 * $prim.H / 1080 })) / 540.0); if ($coreS -lt 0.55) { $coreS = 0 } }
 }
 
 if ($Simulate) {
@@ -123,11 +127,11 @@ if ($Simulate) {
 }
 
 # tapeta holo: na monitorze ze skinami ma miejsce na panele (Slot), a na ultrawide takze plik .txt ze wspolrzednymi dla skinow na hologramie
-function HoloPath([int]$w, [int]$h) { $tag = if ($w -eq $prim.W -and $h -eq $prim.H) { '-s' + $s.ToString('0.##', $inv) } else { '' }; Join-Path $root "wallpapers\holo7-${w}x${h}$tag.png" }
+function HoloPath([int]$w, [int]$h) { $tag = if ($w -eq $prim.W -and $h -eq $prim.H) { '-s' + $s.ToString('0.##', $inv) } else { '' }; Join-Path $root "wallpapers\holo8-${w}x${h}$tag.png" }
 function HoloImage([int]$w, [int]$h) {
   $img = HoloPath $w $h; $slot = ''
   if ($w -eq $prim.W -and $h -eq $prim.H) { $slot = "$x1,$my,$($x2 + $rightW - $x1),$($fetchH + $gap + [int][math]::Round(232 * $s))" }
-  if (-not (Test-Path $img)) { & (Join-Path $root 'make-wallpaper-holo.ps1') -Width $w -Height $h -Out $img -Slot $slot | Out-Null }
+  if (-not (Test-Path $img)) { & (Join-Path $root 'make-wallpaper-holo.ps1') -Width $w -Height $h -Out $img -Slot $slot -Layout $(if ($slot -and $coreS -gt 0) { 'wide' } else { '' }) | Out-Null }
   $img
 }
 
@@ -163,7 +167,7 @@ if ($Force -or $ForceScale -gt 0 -or -not $st -or $st.skin -ne $skinKey) {
       foreach ($n in 'HoloTrafL', 'HoloTrafR', 'HoloAudio', 'HoloRainL', 'HoloRainR', 'HoloRainL2', 'HoloRainR2') { & $rm '!DeactivateConfig' "RedTeam\$n"; if ($n -like 'HoloRain*') { & $rm '!WriteKeyValue' "RedTeam\$n" 'SavePosition' '0' "$env:APPDATA\Rainmeter\Rainmeter.ini" } }      # HoloSkyL wlaczy je sam, gdy pada albo gra muzyka
       foreach ($e in @($liveSkins | Where-Object { $_ -like 'HoloSky*' })) { $n = $e.Split(';')[0]; & $rm '!ActivateConfig' "RedTeam\$n" "$n.ini"; & $rm '!Refresh' "RedTeam\$n"; & $rm '!WriteKeyValue' "RedTeam\$n" 'LoadOrder' '5' "$env:APPDATA\Rainmeter\Rainmeter.ini"; Start-Sleep -Milliseconds 400 }
       & $rm '!ActivateConfig' 'RedTeam\Core' 'Core.ini'; & $rm '!Refresh' 'RedTeam\Core'; Start-Sleep -Milliseconds 700
-      $cw = 540 * $coreS; $cx = [int]($zoneL + ($zoneW - $cw) / 2); $cy = [int]($prim.H * 0.385 - $cw / 2)
+      $cw = 540 * $coreS; $cx = [int]($zoneL + ($zoneW - $cw) / 2); $cy = [int]($prim.H * $(if ($ultra) { 0.385 } else { 0.42 }) - $cw / 2)
       & $rm '!SetWindowPosition' "$cx$at" "$cy$at" '0' '0' 'RedTeam\Core'; & $rm '!ZPos' '-2' 'RedTeam\Core'
       foreach ($e in @($liveSkins | Where-Object { $_ -notlike 'HoloSky*' })) { $n, $lx, $ly = $e.Split(';'); & $rm '!ActivateConfig' "RedTeam\$n" "$n.ini"; & $rm '!Refresh' "RedTeam\$n"; Start-Sleep -Milliseconds 500
         & $rm '!SetWindowPosition' "$lx$at" "$ly$at" '0' '0' "RedTeam\$n"; & $rm '!ZPos' '-2' "RedTeam\$n"; & $rm '!ClickThrough' '1' "RedTeam\$n"; & $rm '!Draggable' '0' "RedTeam\$n" }
