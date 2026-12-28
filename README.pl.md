@@ -59,7 +59,7 @@ Potrzebujesz Windows 11 z Debianem w WSL, PowerShella 7, Gita, Rainmetera i czci
 
 | Co zmienić | Gdzie |
 |---|---|
-| ścieżkę `C:\Users\piotr` | jedenaście plików w `redteam\windows\scripts`, przede wszystkim `scale-skins.ps1` (Twój folder Rainmetera), `skin-base\Top.ini` i `skin-base\Sys.ini` |
+| ścieżkę `C:\Users\piotr` | dwanaście plików w `redteam\windows\scripts`, przede wszystkim `scale-skins.ps1` (Twój folder Rainmetera), `skin-base\Top.ini` i `skin-base\Sys.ini` |
 | 9 GB pamięci i 12 wątków dla WSL | `redteam\windows\.wslconfig`, dobrane do 16 GB i 16 wątków |
 | nazwę widoczną w tytułach okien | `skin-base\*.ini` |
 
@@ -109,6 +109,12 @@ pwsh -File $HOME\RedTeam\theme.ps1 holo
 ```
 
 Do poprzedniego wyglądu wrócisz przez `classic`. Skrypt przywraca kursory tylko z pliku `backup-v1-red-facet\cursors.json`, którego nie ma w tym repozytorium, więc najpierw zapisz nazwę swojego zestawu kursorów. `make-avatar.ps1` rysuje [pasujący avatar](redteam/windows/scripts/avatar/redteam-avatar.png).
+
+Na ultraszerokich monitorach hologram żyje: układ rozjaśnia się z obciążeniem procesora, ogniwa baterii wypełniają się do prawdziwego poziomu, a światło wentylatora przyspiesza z temperaturą (czujnika obrotów nie ma). Reaktor kręci się szybciej pod obciążeniem i od 80 °C rozżarza się ku bieli z małym bursztynowym ostrzeżeniem, a poniżej 75 °C wraca do normy. Zegar unosi się nad środkowym projektorem, ma oś 24 godzin, stan komputera i hasło zależne od dnia i godziny (teksty zmienisz w `holo\HudProbe.cs`), a każda wartość jest tylko w jednym miejscu. Na innych monitorach zegar i bateria zostają w panelach.
+
+Dane o GPU, dysku, procesach i WSL zbiera `hud-probe.exe`, mały program, który `holo-skins.ps1` kompiluje z `holo\HudProbe.cs` kompilatorem wbudowanym w Windows. Uruchamia się co 10 sekund i od razu kończy pracę.
+
+Błękit oznacza dane ze świata. `hud-net.ps1` pobiera prognozę na 14 dni z Open-Meteo (bez klucza; wysyła tylko współrzędne z `hud-city.txt`, wpisz tam swoje miasto) oraz, przez zalogowane `gh`, stan CI, otwarte pull requesty i kalendarz kontrybucji Twojego konta. Działa po starcie, co 30 minut i po powrocie połączenia. Wszystko zapisuje na dysku: bez internetu dane są w użyciu przez 24 godziny, a potem szarzeją i pokazują swój wiek. Wschód i zachód słońca na osi doby są liczone lokalnie.
 
 ## Skróty klawiszowe
 

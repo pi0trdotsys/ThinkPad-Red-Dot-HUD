@@ -11,6 +11,9 @@ using System.Runtime.InteropServices;
 public static class HoloWall {
   static int W, H; static float u; static Graphics g; static Random rnd;
   static PrivateFontCollection pfc; static FontFamily ff;
+  static bool live; static System.Text.StringBuilder anc;      // live: dane na hologramie rysuje skin HoloT14s, tapeta podaje mu wspolrzedne
+  static void Anc(string k, params PointF[] p) { anc.Append(k + "="); for (int i = 0; i < p.Length; i++) anc.Append((i > 0 ? "," : "") + p[i].X.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "," + p[i].Y.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)); anc.Append("\r\n"); }
+  static void AncRect(string k, Map m, double x, double y, double w, double h) { Anc(k, m(x, y), m(x + w, y), m(x + w, y + h), m(x, y + h)); }
 
   static Color Red(double a) { return Color.FromArgb(Cl(a), 255, 42, 31); }
   static Color Deep(double a) { return Color.FromArgb(Cl(a), 170, 24, 20); }
@@ -92,6 +95,7 @@ public static class HoloWall {
     for (int k = 0; k < lane.Length; k++) for (int s = 0; s < 5; s++) {
       double z1 = 4.2 + Hash(k + 3, s) * 26, z2 = z1 * (1.12 + 0.3 * Hash(s, k + 11));
       var a = new PointF((float)(cx + f * lane[k] * st / z1), (float)(hor + f * cam / z1)); var b = new PointF((float)(cx + f * lane[k] * st / z2), (float)(hor + f * cam / z2));
+      if (live && b.Y < H * 0.81) continue;      // nie przecinaj zegara
       using (var n = new Pen(k < 2 ? Red(230) : Hot(200), (float)Math.Max(1.2, 14 * u / z1))) { n.StartCap = LineCap.Round; n.EndCap = LineCap.Round; g.DrawLine(n, a, b); }
     }
   }
@@ -122,7 +126,7 @@ public static class HoloWall {
   static void Laptop(float cx, float cy, double scale, bool labels, float lx, float rx) {
     Cam(cx, cy, scale, -0.56, 0.42);
     const double w = 32.9, d = 22.6; double L = -w / 2, F = -d / 2; Color no = Color.FromArgb(0, 0, 0, 0);
-    double[] lev = { -21, -14.2, -6.6, 4.2 };                     // podstawa, bateria, plyta, klawiatura
+    double[] lev = { -21, -14.6, -7.6, 4.2 };                     // podstawa, bateria, plyta, klawiatura
     Map[] m = new Map[4]; for (int i = 0; i < 4; i++) { double y = lev[i]; m[i] = (a, b) => P(a, y, b); }
     // osie rozlozenia
     using (var n = new Pen(Red(120), u)) { n.DashPattern = new[] { 2f, 5f };
@@ -142,7 +146,7 @@ public static class HoloWall {
     Circ(m[2], L + 6, 5.4, 3.1, Red(235), 1.4f, Color.FromArgb(150, 20, 6, 8)); Circ(m[2], L + 6, 5.4, .9, Red(220), 1.2f, Red(60));
     for (int i = 0; i < 17; i++) { double t = i * Math.PI * 2 / 17; Seg(m[2], L + 6 + .9 * Math.Cos(t), 5.4 + .9 * Math.Sin(t), L + 6 + 2.9 * Math.Cos(t + .5), 5.4 + 2.9 * Math.Sin(t + .5), Red(150), 1); }
     for (int i = 0; i < 3; i++) Seg(m[2], L + 8.6, 6.2 + i * .35, -1.5, 6.2 + i * .35, Red(190), 1.1f);
-    Rect(m[2], -2.6, 3.4, 5.2, 5.2, Red(255), 1.8f, Color.FromArgb(190, 40, 8, 9)); Rect(m[2], -1.4, 4.6, 2.8, 2.8, Hot(255), 1.6f, Hot(150));
+    Rect(m[2], -2.6, 3.4, 5.2, 5.2, Red(255), 1.8f, Color.FromArgb(190, 40, 8, 9)); Rect(m[2], -1.4, 4.6, 2.8, 2.8, live ? Hot(150) : Hot(255), 1.6f, live ? Red(40) : Hot(150));
     for (int i = 0; i < 9; i++) { double q = -2.3 + i * .57; Seg(m[2], q, 2.9, q, 3.4, Red(200), 1); Seg(m[2], q, 8.6, q, 9.1, Red(200), 1); }
     for (int i = 0; i < 4; i++) Rect(m[2], 4.2 + (i % 2) * 2.2, 3.4 + (i / 2) * 2.7, 1.7, 2.2, Red(210), 1.1f, Red(60));
     Rect(m[2], 9.4, 4, 5.4, 2.1, Red(240), 1.3f, Red(48)); Rect(m[2], 9.9, 4.4, 1.6, 1.3, Red(180), 1, Red(70)); Rect(m[2], 12, 4.4, 2.2, 1.3, Red(180), 1, Red(70));
@@ -162,26 +166,30 @@ public static class HoloWall {
     Text3(lid, "ThinkPad", -11.2, 15.6, 4.6, Red(255));
     Circ(lid, -4.05, 14.9, .42, Hot(255), 1, Hot(255));
     PointF prev = PointF.Empty; using (var n = new Pen(Hot(220), 1.5f * u)) for (int i = 0; i <= 120; i++) { double t = i / 120.0; double v = 6 + Math.Sin(t * 34) * 2.3 * Math.Exp(-Math.Pow((t - .55) * 4.2, 2)) + Math.Sin(t * 13) * .5; var q = lid(L + 2 + t * (w - 4), v); if (i > 0) g.DrawLine(n, prev, q); prev = q; }
+    for (int i = 0; i < 4; i++) AncRect("bat" + i, m[1], L + 3.6 + i * 6.5, F + 1.8, 6, 7);
+    AncRect("die", m[2], -1.4, 4.6, 2.8, 2.8); AncRect("pkg", m[2], -2.6, 3.4, 5.2, 5.2);
+    Anc("fan", m[2](L + 6, 5.4), m[2](L + 7, 5.4), m[2](L + 6, 6.4));
     if (!labels) return;
-    Lab(lid(-L - 1, 17), rx, "DISPLAY", "14.0 FHD IPS", 1); Lab(m[3](.1, 4), rx, "TRACKPOINT", "INPUT ONLINE", 1); Lab(m[3](L + 3.4, 1.2), lx, "KEYBOARD", "BACKLIT | PL", -1);
-    Lab(m[2](1.4, 6), rx, "RYZEN 4750U", "8C | 16T | ZEN2", 1); Lab(m[2](L + 2.4, 3), lx, "COOLING", "FAN ACTIVE", -1);
-    Lab(m[1](-L - 3.2, F + 5), rx, "BATTERY", "57 Wh | LI-ION", 1); Lab(m[0](L + 1.5, 0), lx, "CHASSIS", "CARBON | MG", -1);
+    Lab(lid(-L - 1, 17), rx, "DISPLAY", "14.0 FHD IPS", 1); Lab(m[3](.1, 4), rx, "TRACKPOINT", "RED DOT", 1); Lab(m[3](L + 3.4, 1.2), lx, "KEYBOARD", "BACKLIT | PL", -1);
+    Lab(m[2](1.4, 6), rx, "RYZEN 4750U", live ? "@cpu" : "8C | 16T | ZEN2", 1); Lab(m[2](L + 2.4, 3), lx, "COOLING", "HEATPIPE + FAN", -1);
+    Lab(m[1](-L - 3.2, F + 5), rx, "BATTERY", live ? "@bat" : "57 Wh | LI-ION", 1); Lab(m[0](L + 1.5, 0), lx, "CHASSIS", "CARBON | MG", -1);
   }
   static void Lab(PointF p, float x, string a, string b, int dir) {
+    string key = b[0] == '@' ? b.Substring(1) : null; if (key != null) b = "100% LOAD";      // miejsce na odczyt na zywo
     float ty = p.Y + (dir > 0 ? -26 : 22) * u;
-    using (var f1 = new Font(ff, 13.5f * u, FontStyle.Bold, GraphicsUnit.Pixel)) using (var f2 = new Font(ff, 11f * u, FontStyle.Regular, GraphicsUnit.Pixel)) {
+    using (var f1 = new Font(ff, 13.5f * u, FontStyle.Bold, GraphicsUnit.Pixel)) using (var f2 = new Font(ff, 12f * u, FontStyle.Regular, GraphicsUnit.Pixel)) {
       float tw = Math.Max(g.MeasureString(a, f1).Width, g.MeasureString(b, f2).Width); float x0 = dir > 0 ? x - tw : x;      // rx = prawa krawedz, lx = lewa krawedz
       float near = dir > 0 ? x0 : x0 + tw;
       using (var n = new Pen(Red(190), 1.1f * u)) { float kx = near + (dir > 0 ? -16 : 16) * u; g.DrawLines(n, new[] { p, new PointF(kx, ty + 16 * u), new PointF(near, ty + 16 * u) }); g.DrawLine(n, x0, ty + 16 * u, x0 + tw, ty + 16 * u); }
       using (var h = new SolidBrush(Hot(255))) g.FillEllipse(h, p.X - 3 * u, p.Y - 3 * u, 6 * u, 6 * u);
-      using (var h = new SolidBrush(Red(255))) g.DrawString(a, f1, h, x0 - 2 * u, ty - 2 * u); using (var h = new SolidBrush(Red(165))) g.DrawString(b, f2, h, x0 - 1 * u, ty + 18 * u);
+      using (var h = new SolidBrush(Red(255))) g.DrawString(a, f1, h, x0 - 2 * u, ty - 2 * u); if (key != null) Anc(key, new PointF(x0 - 1 * u, ty + 18 * u)); else using (var h = new SolidBrush(Color.FromArgb(225, 255, 150, 130))) g.DrawString(b, f2, h, x0 - 1 * u, ty + 18 * u);
     }
   }
 
   // ---------- miejsce na dashboardy: projektor, snop dokladnie na szerokosc paneli, celownicza rama
   static void Slot(float x, float y, float w, float h) {
-    float cx = x + w / 2, bot = y + h, by = Math.Max(H * 0.80f, bot + (H - bot) * 0.52f), m = 13 * u, r = Math.Min(190 * u, (H - by) * 2.6f);
-    Base(cx, by, r, bot + m, w / 2 + m, 44, 10);
+    float cx = x + w / 2, bot = y + h, by = Math.Max(H * 0.80f, bot + (H - bot) * 0.62f), m = 13 * u, r = Math.Min(190 * u, (H - by) * 2.6f);
+    Base(cx, by, r, bot + m, w / 2 + m, 44, 10); Anc("clock", new PointF(cx, bot + m), new PointF(cx, by - r * 0.23f));
     float l = x - m, t = y - m, R = x + w + m, b = bot + m, a = 34 * u;
     using (var n = new Pen(Red(70), u)) g.DrawRectangle(n, l, t, R - l, b - t);
     using (var n = new Pen(Red(255), 2.6f * u)) {
@@ -209,7 +217,7 @@ public static class HoloWall {
   }
 
   public static void Render(int w, int h, string layout, string outFile, string fontFile, float[] slot) {
-    W = w; H = h; u = h / 1080f; rnd = new Random(7);
+    W = w; H = h; u = h / 1080f; rnd = new Random(7); anc = new System.Text.StringBuilder(); live = layout == "wide" && slot != null && slot.Length == 4;
     pfc = new PrivateFontCollection(); if (System.IO.File.Exists(fontFile)) { pfc.AddFontFile(fontFile); ff = pfc.Families[0]; } else ff = new FontFamily("Consolas");
     bool wide = layout == "wide"; float hor = H * 0.665f;
     var bmp = new Bitmap(W, H, PixelFormat.Format32bppRgb); g = Graphics.FromImage(bmp); g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAlias; g.Clear(Color.FromArgb(7, 4, 6));
@@ -222,8 +230,6 @@ public static class HoloWall {
     // ramka HUD jak w tapecie klasycznej
     float ins = 14 * u, arm = 48 * u, th = 3 * u; using (var n = new Pen(Color.FromArgb(255, 100, 18, 15), 1)) g.DrawRectangle(n, ins, ins, W - 2 * ins, H - 2 * ins);
     using (var b = new SolidBrush(Red(235))) for (int c = 0; c < 4; c++) { bool R = c % 2 == 1, B = c >= 2; g.FillRectangle(b, R ? W - ins - arm : ins, B ? H - ins - th : ins, arm, th); g.FillRectangle(b, R ? W - ins - th : ins, B ? H - ins - arm : ins, th, arm); }
-    using (var f = new Font(ff, 13 * u, FontStyle.Regular, GraphicsUnit.Pixel)) using (var b = new SolidBrush(Red(150))) {
-      g.DrawString("thinkpad  |  t14s gen1  |  wsl2.up", f, b, 34 * u, H - 44 * u); string s = "tty1  |  red team  |  sys.ok"; g.DrawString(s, f, b, W - 34 * u - g.MeasureString(s, f).Width, H - 44 * u); }
     g.Dispose();
     // skladanie: obraz + poswiata + tlo + linie skanowania + winieta + dithering
     var a = Px(bmp); var b1 = Blur(bmp, 2, Math.Max(1, (int)(2 * u))); var b2 = Blur(bmp, 8, Math.Max(2, (int)(3 * u))); var b3 = Blur(bmp, 16, Math.Max(3, (int)(6 * u)));
@@ -233,7 +239,7 @@ public static class HoloWall {
         double vx = (x - W / 2.0) / (W * 0.5), vy = (y - H / 2.0) / (H * 0.5), vig = 1 - 0.28 * Math.Pow(Math.Max(Math.Abs(vx), Math.Abs(vy)), 6);
         for (int c = 0; c < 3; c++) { double v = a[o + c] + b1[o + c] * 0.55 + b2[o + c] * 0.75 + b3[o + c] * 0.6 + glow * (c == 2 ? 1 : c == 1 ? .16 : .15); v = v * scan * vig + rnd.NextDouble() - 0.5; a[o + c] = (byte)(v < 0 ? 0 : v > 255 ? 255 : v); } } }
     var d = bmp.LockBits(new Rectangle(0, 0, W, H), ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb); Marshal.Copy(a, 0, d.Scan0, a.Length); bmp.UnlockBits(d);
-    bmp.Save(outFile, ImageFormat.Png); bmp.Dispose();
+    bmp.Save(outFile, ImageFormat.Png); bmp.Dispose(); if (live) System.IO.File.WriteAllText(outFile + ".txt", anc.ToString());
   }
 
   // ---------- avatar: operator w kapturze, oko = TrackPoint
