@@ -116,6 +116,10 @@ Dane o GPU, dysku, procesach i WSL zbiera `hud-probe.exe`, mały program, który
 
 Błękit oznacza dane ze świata. `hud-net.ps1` pobiera prognozę na 14 dni z Open-Meteo (bez klucza; wysyła tylko współrzędne z `hud-city.txt`, wpisz tam swoje miasto) oraz, przez zalogowane `gh`, stan CI, otwarte pull requesty i kalendarz kontrybucji Twojego konta. Działa po starcie, co 30 minut i po powrocie połączenia. Wszystko zapisuje na dysku: bez internetu dane są w użyciu przez 24 godziny, a potem szarzeją i pokazują swój wiek. Wschód i zachód słońca na osi doby są liczone lokalnie.
 
+Słońce i księżyc jadą po śledzonej orbicie u góry ekranu. Ich położenie, wysokość i faza księżyca są liczone lokalnie. Deszcz, śnieg i błyskawice wynikają z zapisanej prognozy na bieżącą godzinę, więc działają też bez internetu. Gdy coś gra, ekran hologramu pokazuje widmo dźwięku, a projektory reagują na bas. Opady i muzyka działają tylko na zasilaczu i gdy widać pulpit; w innych chwilach ich skiny nie są załadowane. Sonda sprawdza poziom dźwięku bez otwierania strumienia, a nic nie jest nagrywane.
+
+Za górami stoi miasto. Jego okna i neony zapalają się po zachodzie słońca i gasną późną nocą, a ruch powietrzny jest najgęstszy w godzinach szczytu. Pojazdy działają na tych samych warunkach co opady i muzyka.
+
 ## Skróty klawiszowe
 
 | Klawisze | Działanie |

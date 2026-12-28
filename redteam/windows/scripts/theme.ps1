@@ -41,7 +41,7 @@ Add-Type -Name Spi -Namespace RT -MemberDefinition '[DllImport("user32.dll")] pu
 
 # --- skin Core, pozycje i tapeta (apply-layout czyta theme-state.json)
 if (Get-Process Rainmeter -ErrorAction SilentlyContinue) {
-  if (-not $holo) { foreach ($n in 'Core', 'HoloT14s', 'HoloClock') { & $rm '!DeactivateConfig' "RedTeam\$n" } }
+  if (-not $holo) { foreach ($n in 'Core', 'HoloT14s', 'HoloClock', 'HoloSkyL', 'HoloSkyR', 'HoloRainL', 'HoloRainR', 'HoloRainL2', 'HoloRainR2', 'HoloAudio', 'HoloPulseL', 'HoloPulseC', 'HoloPulseR', 'HoloTrafL', 'HoloTrafR') { & $rm '!DeactivateConfig' "RedTeam\$n" } }
 }
 & $ps5 -NoProfile -ExecutionPolicy Bypass -File "$root\apply-layout.ps1" -Force
 

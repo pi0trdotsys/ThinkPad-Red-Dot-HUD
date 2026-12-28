@@ -1,6 +1,7 @@
 // Sonda danych dla skinow holo (C# 5, .NET Framework). Uruchamiana co 10 s przez skin Top, konczy sie od razu po zapisie:
 //   procs.txt  8 najwiekszych programow (nazwa;MB;procent wzgledem najwiekszego)
 //   hud.txt    pamiec maszyny WSL w MB (0 = wylaczona);liczba procesow;GPU w %;dysk w % czasu;alarm 0-2;stan;szczegol;haslo
+//   hud-sky.txt  animacje 0/1;dzwiek 0/1;opad 0-4;burza;slonce x;y;krycie;ksiezyc x;y;krycie;faza 0-23;zorza lewa;prawa;podpis slonca;ksiezyca;okna miasta 0-3;pasy ruchu 1-3 (dla skinow HoloSky)
 // Zastepuje powershell.exe i liczniki UsageMonitor "Process" i "GPU Engine", ktore kosztowaly wielokrotnie wiecej.
 using System;
 using System.Collections.Generic;
@@ -84,6 +85,42 @@ static class HudProbe {
   static string Hm(double h) { int m = (int)Math.Round(h * 60); return (m / 60).ToString("00") + ":" + (m % 60).ToString("00"); }
   static string Sky(int c) { return c == 0 ? "CLEAR" : c <= 2 ? "FEW CLOUDS" : c == 3 ? "OVERCAST" : c <= 48 ? "FOG" : c <= 57 ? "DRIZZLE" : c == 65 || c == 82 ? "HEAVY RAIN" : c == 66 || c == 67 ? "ICY RAIN" : c <= 63 || c == 80 || c == 81 ? "RAIN" : c <= 77 || c == 85 || c == 86 ? "SNOW" : "STORM"; }
   static char Icon(int c, bool day) { return (char)(c == 0 ? (day ? 0xE30D : 0xE32B) : c <= 2 ? (day ? 0xE302 : 0xE37E) : c == 3 ? 0xE312 : c <= 48 ? 0xE313 : c >= 95 ? 0xE31D : (c >= 71 && c <= 77) || c == 85 || c == 86 ? 0xE31A : 0xE318); }
+  // --- niebo: slonce i ksiezyc jada po orbicie w wolnym pasie u gory; srodek zaslaniaja panele, wiec poludnie wypada za nimi. Wysokosc podaje podpis
+  static int wcode = -1;      // kod pogody z prognozy na te godzine
+  static void Place(double way, out double x, out double y) { x = way < .5 ? .03 + .48 * way : .73 + .48 * (way - .5); y = .064 + .016 * Math.Pow(2 * x - 1, 4); }
+  static void SkyFile(string dir, bool anim, bool audio, DateTime utc) {
+    var ci = System.Globalization.CultureInfo.InvariantCulture; double sx = 0, sy = 0, mx = 0, my = 0, sa = 0, ma = 0, gl = 0, gr = 0; int ph = 0; string ts = "", tm = ""; double city = 0; var lt = utc.ToLocalTime(); int hr = lt.Hour, traf = hr < 5 ? 1 : (hr >= 7 && hr < 10) || (hr >= 15 && hr < 20) ? 3 : 2;      // w szczycie jezdza trzy pasy, w nocy jeden
+    try { var c = File.ReadAllText(Path.Combine(dir, "hud-city.txt")).Trim().Split(';'); double lat = double.Parse(c[1], ci), lon = double.Parse(c[2], ci), sun = Sun.SunAlt(utc, lat, lon), moon = Sun.MoonAlt(utc, lat, lon), w;
+      double veil = wcode <= 0 ? 1 : wcode <= 2 ? .85 : wcode == 3 ? .5 : wcode <= 48 ? .35 : wcode < 95 ? .3 : .15;
+      w = Sun.Way(false, utc, lat, lon); if (w >= 0) { Place(w, out sx, out sy); sa = 235 * veil; ts = "SOL " + (int)Math.Round(sun) + "\u00B0"; }
+      w = Sun.Way(true, utc, lat, lon); if (w >= 0) { Place(w, out mx, out my); ma = (sun > 0 ? 70 : sun > -8 ? 160 : 245) * veil; } ph = (int)Math.Round(Sun.MoonPhase(utc) * 24) % 24;
+      // okna miasta 0-3: zapalaja sie, gdy slonce schodzi ponizej 3 stopni; po 22 gasna, nad ranem swieci tylko czesc
+      double h = lt.TimeOfDay.TotalHours, late = h < 4 ? .8 : h < 7 ? .8 + (h - 4) * .6 : h < 21.5 ? 3 : 3 - (h - 21.5) * .88; city = Math.Round(Math.Max(0, Math.Min(1, (3 - sun) / 7)) * late, 1);
+      double g = 210 * Math.Exp(-Math.Pow((sun + 2.5) / 6, 2)) * (.4 + .6 * veil); tm = "LUNA " + (int)Math.Round(50 * (1 - Math.Cos(2 * Math.PI * Sun.MoonPhase(utc)))) + "%"; if (Sun.SunAlt(utc.AddMinutes(10), lat, lon) > sun) gl = g; else gr = g;
+    } catch { }
+    int k = wcode < 51 ? 0 : (wcode >= 71 && wcode <= 77) || wcode == 85 || wcode == 86 ? 4 : wcode <= 57 ? 1 : wcode == 65 || wcode == 82 || wcode >= 95 ? 3 : 2;
+    Func<double, string> f = v => v.ToString("0.####", ci); Func<double, string> n = v => ((int)Math.Round(v)).ToString();
+    Save(Path.Combine(dir, "hud-sky.txt"), string.Join(";", new[] { anim ? "1" : "0", audio ? "1" : "0", k.ToString(), wcode >= 95 ? "1" : "0", f(sx), f(sy), n(sa), f(mx), f(my), n(ma), ph.ToString(), n(gl), n(gr), ts, tm, f(city), traf.ToString() }) + "\n");
+  }
+  // czy widac choc kawalek pulpitu z animacjami: punkty z hud-zones.txt (przepuszczajace klikniecia skiny sa tu niewidzialne)
+  [StructLayout(LayoutKind.Sequential)] struct Pt { public int X, Y; }
+  [DllImport("user32.dll")] static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Pt p); [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);
+  static bool Seen(string dir) {
+    try { SetProcessDPIAware(); foreach (var z in File.ReadAllText(Path.Combine(dir, "hud-zones.txt")).Trim().Split(';')) { var q = z.Split(','); Pt p; p.X = int.Parse(q[0]); p.Y = int.Parse(q[1]); var h = WindowFromPoint(p); if (h == IntPtr.Zero) continue; var s = new StringBuilder(64); GetClassNameW(GetAncestor(h, 2), s, 64); string c = s.ToString(); if (c == "Progman" || c == "WorkerW" || c == "RainmeterMeterWindow") return true; } return false; } catch { return false; }
+  }
+  // czy cos gra: szczyt glosnosci sesji na domyslnym wyjsciu, bez Rainmetera i dzwiekow systemowych; nie otwiera strumienia, wiec nie blokuje usypiania
+  [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IEnum { [PreserveSig] int a(); [PreserveSig] int GetDefaultAudioEndpoint(int flow, int role, out IDev d); }
+  [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IDev { [PreserveSig] int Activate(ref Guid iid, int ctx, IntPtr p, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
+  [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IMan { [PreserveSig] int a(); [PreserveSig] int b(); [PreserveSig] int GetSessionEnumerator(out ISes s); }
+  [ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface ISes { [PreserveSig] int GetCount(out int n); [PreserveSig] int GetSession(int i, [MarshalAs(UnmanagedType.IUnknown)] out object s); }
+  [ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface ICtl { [PreserveSig] int a(); [PreserveSig] int b(); [PreserveSig] int c(); [PreserveSig] int d(); [PreserveSig] int e(); [PreserveSig] int f(); [PreserveSig] int g(); [PreserveSig] int h(); [PreserveSig] int i(); [PreserveSig] int j(); [PreserveSig] int k(); [PreserveSig] int GetProcessId(out int pid); [PreserveSig] int IsSystemSoundsSession(); }
+  [ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IMeter { [PreserveSig] int GetPeakValue(out float v); }
+  static bool Plays() {
+    try { var en = (IEnum)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"))); IDev d; if (en.GetDefaultAudioEndpoint(0, 1, out d) != 0) return false; var iid = typeof(IMan).GUID; object o; if (d.Activate(ref iid, 23, IntPtr.Zero, out o) != 0) return false;
+      ISes ss; int n; if (((IMan)o).GetSessionEnumerator(out ss) != 0) return false; ss.GetCount(out n);
+      for (int i = 0; i < n; i++) { if (ss.GetSession(i, out o) != 0) continue; var c = (ICtl)o; int pid; float v; if (c.IsSystemSoundsSession() == 0) continue; c.GetProcessId(out pid); ((IMeter)o).GetPeakValue(out v); if (v < .002) continue; try { if (Process.GetProcessById(pid).ProcessName == "Rainmeter") continue; } catch { } return true; } } catch { }
+    return false;
+  }
   // zapisuje hud-world.txt: siec;kolor;kolor;pogoda;szczegol;kolor;kolor;github;szczegol; zwraca haslo pogodowe albo null
   static string World(string dir, bool on, DateTime lt) {
     var ci = System.Globalization.CultureInfo.InvariantCulture; double now = (DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds; string say = null;
@@ -92,7 +129,7 @@ static class HudProbe {
     try { var ln = File.ReadAllLines(Path.Combine(dir, "net-weather.txt")); double age = now - double.Parse(ln[0], ci); bool fresh = age < 86400; int cur = -1, wet = -1;
       var v = new List<double[]>(); for (int i = 1; i < ln.Length; i++) { var q = ln[i].Split(';'); if (q.Length == 4 && q[1] != "" && q[3] != "") v.Add(new[] { double.Parse(q[0], ci), double.Parse(q[1], ci), q[2] == "" ? 0 : double.Parse(q[2], ci), double.Parse(q[3], ci) }); }
       for (int i = 0; i < v.Count; i++) if (v[i][0] <= now && now < v[i][0] + 3600) cur = i;
-      if (cur >= 0) { int code = (int)v[cur][3], deg = (int)Math.Round(v[cur][1]); double h = lt.TimeOfDay.TotalHours; bool day = sun == null || (h >= sun[0] && h < sun[1]);
+      if (cur >= 0) { int code = (int)v[cur][3]; wcode = code; int deg = (int)Math.Round(v[cur][1]); double h = lt.TimeOfDay.TotalHours; bool day = sun == null || (h >= sun[0] && h < sun[1]);
         for (int i = cur + 1; i < v.Count && i <= cur + 10 && wet < 0; i++) if (v[i][3] >= 51 && v[i][2] >= 50) wet = i;
         w1 = Icon(code, day) + " " + deg + "\u00B0 " + Sky(code); if (fresh) { wc = Ice; wd = IceDim; }
         string at = wet < 0 ? "" : new DateTime(1970, 1, 1).AddSeconds(v[wet][0]).ToLocalTime().ToString("HH:mm"), what = wet < 0 ? "" : Sky((int)v[wet][3]);
@@ -106,8 +143,9 @@ static class HudProbe {
     return say;
   }
 
-  // argumenty: katalog, temperatura w kelwinach (podaje ja skin Top), "offline" = udawaj brak sieci (test)
-  static int Main(string[] a) {
+  // argumenty: katalog, temperatura w kelwinach (podaje ja skin Top), "offline" = udawaj brak sieci; test nieba: "sky" czas-UTC kod-pogody dzwiek (0, 1, auto)
+  static int Main(string[] a) { bool mine; using (new System.Threading.Mutex(true, "RedTeamHudProbe", out mine)) return mine ? Run(a) : 0; }      // tylko jedna sonda naraz
+  static int Run(string[] a) {
     string dir = a.Length > 0 ? a[0] : AppDomain.CurrentDomain.BaseDirectory; double temp = 0; if (a.Length > 1) double.TryParse(a[1], out temp); if (temp > 200) temp -= 273;
     int count; long idle; var ps = Procs(out count, out idle); Prog vm; long wsl = ps.TryGetValue("vmmemWSL", out vm) ? vm.Mem : 0;
     var top = new List<KeyValuePair<string, Prog>>(ps); top.Sort((x, y) => y.Value.Mem.CompareTo(x.Value.Mem));
@@ -139,6 +177,11 @@ static class HudProbe {
     else if (cpu >= 20) { lv = 0; s1 = "IN THE FLOW"; s2 = who; }
     else { lv = 0; s1 = "ALL QUIET"; s2 = "READY FOR INPUT"; }
     var lt = DateTime.Now; string say = World(dir, on, lt), phr = say != null && lt.Hour % 2 == 1 ? say : Phrase(lt);      // haslo o pogodzie co druga godzine
+    // animacje tylko na zasilaczu i gdy widac pulpit; muzyka cichnie dopiero po dwoch cichych pomiarach z rzedu
+    var utc = DateTime.UtcNow; string af = Path.Combine(dir, "hud-audio.txt"), was = "0"; bool anim, audio;
+    if (a.Length > 5 && a[2] == "sky") { utc = DateTime.Parse(a[3], System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal); wcode = int.Parse(a[4]); anim = true; audio = a[5] == "auto" ? Plays() : a[5] == "1"; }
+    else { anim = !dc && Seen(dir); bool pl = anim && Plays(); try { was = File.ReadAllText(af); } catch { } audio = pl || (anim && was == "2"); string nw = pl ? "2" : audio ? "1" : "0"; if (nw != was) File.WriteAllText(af, nw); }
+    SkyFile(dir, anim, audio, utc);
     Func<double, int> cl = v => (int)Math.Round(Math.Max(0, Math.Min(100, v)));
     Save(Path.Combine(dir, "hud.txt"), wsl / 1048576 + ";" + count + ";" + cl(gp) + ";" + cl(io) + ";" + lv + ";" + s1 + ";" + s2 + ";" + phr + "\n");
     return 0;
