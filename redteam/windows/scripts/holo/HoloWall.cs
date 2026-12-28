@@ -9,6 +9,7 @@ using System.Drawing.Text;
 using System.Runtime.InteropServices;
 
 public static class HoloWall {
+  static float lu; static bool compact;      // lu: jednostka podpisow; compact: uklad holo na ekranie 16:9, wezsze pasy po bokach
   static int W, H; static float u; static Graphics g; static Random rnd;
   static PrivateFontCollection pfc; static FontFamily ff;
   static bool live; static System.Text.StringBuilder anc;      // live: dane na hologramie rysuje skin HoloT14s, tapeta podaje mu wspolrzedne
@@ -180,14 +181,15 @@ public static class HoloWall {
   }
   static readonly System.Collections.Generic.List<PointF> labs = new System.Collections.Generic.List<PointF>();      // prostokaty podpisow: rog i rozmiar
   static void Lab(PointF p, float x, string a, string b, int dir) {
+    if (compact && dir < 0) b = " ";      // w waskim pasie po lewej tylko nazwa
     string key = b[0] == '@' ? b.Substring(1) : null; if (key != null) b = "100% LOAD";      // miejsce na odczyt na zywo
-    float ty = p.Y + (dir > 0 ? -26 : 22) * u;
-    using (var f1 = new Font(ff, 13.5f * u, FontStyle.Bold, GraphicsUnit.Pixel)) using (var f2 = new Font(ff, 12f * u, FontStyle.Regular, GraphicsUnit.Pixel)) {
+    float ty = p.Y + (dir > 0 ? -26 : 22) * lu;
+    using (var f1 = new Font(ff, 13.5f * lu, FontStyle.Bold, GraphicsUnit.Pixel)) using (var f2 = new Font(ff, 12f * lu, FontStyle.Regular, GraphicsUnit.Pixel)) {
       float tw = Math.Max(g.MeasureString(a, f1).Width, g.MeasureString(b, f2).Width); float x0 = dir > 0 ? x - tw : x;      // rx = prawa krawedz, lx = lewa krawedz
-      float near = dir > 0 ? x0 : x0 + tw; labs.Add(new PointF(x0 - 5 * u, ty - 5 * u)); labs.Add(new PointF(tw + 10 * u, 42 * u));
-      using (var n = new Pen(Red(190), 1.1f * u)) { float kx = near + (dir > 0 ? -16 : 16) * u; g.DrawLines(n, new[] { p, new PointF(kx, ty + 16 * u), new PointF(near, ty + 16 * u) }); g.DrawLine(n, x0, ty + 16 * u, x0 + tw, ty + 16 * u); }
-      using (var h = new SolidBrush(Hot(255))) g.FillEllipse(h, p.X - 3 * u, p.Y - 3 * u, 6 * u, 6 * u);
-      using (var h = new SolidBrush(Red(255))) g.DrawString(a, f1, h, x0 - 2 * u, ty - 2 * u); if (key != null) Anc(key, new PointF(x0 - 1 * u, ty + 18 * u)); else using (var h = new SolidBrush(Color.FromArgb(225, 255, 150, 130))) g.DrawString(b, f2, h, x0 - 1 * u, ty + 18 * u);
+      float near = dir > 0 ? x0 : x0 + tw; labs.Add(new PointF(x0 - 5 * lu, ty - 5 * lu)); labs.Add(new PointF(tw + 10 * lu, 42 * lu));
+      using (var n = new Pen(Red(190), 1.1f * lu)) { float kx = near + (dir > 0 ? -16 : 16) * lu; g.DrawLines(n, new[] { p, new PointF(kx, ty + 16 * lu), new PointF(near, ty + 16 * lu) }); g.DrawLine(n, x0, ty + 16 * lu, x0 + tw, ty + 16 * lu); }
+      using (var h = new SolidBrush(Hot(255))) g.FillEllipse(h, p.X - 3 * lu, p.Y - 3 * lu, 6 * lu, 6 * lu);
+      using (var h = new SolidBrush(Red(255))) g.DrawString(a, f1, h, x0 - 2 * lu, ty - 2 * lu); if (key != null) Anc(key, new PointF(x0 - 1 * lu, ty + 18 * lu)); else using (var h = new SolidBrush(Color.FromArgb(225, 255, 150, 130))) g.DrawString(b, f2, h, x0 - 1 * lu, ty + 18 * lu);
     }
   }
 
@@ -228,25 +230,28 @@ public static class HoloWall {
     Marshal.Copy(o, 0, d.Scan0, o.Length); m.UnlockBits(d); m.Save(file, ImageFormat.Png); m.Dispose();
   }
   public static void Render(int w, int h, string layout, string outFile, string fontFile, float[] slot) {
-    W = w; H = h; u = h / 1080f; rnd = new Random(7); anc = new System.Text.StringBuilder(); live = layout == "wide" && slot != null && slot.Length == 4;
+    W = w; H = h; u = h / 1080f; rnd = new Random(7); anc = new System.Text.StringBuilder(); live = layout == "wide" && slot != null && slot.Length == 4; compact = live && w < 2 * h; lu = u;
     pfc = new PrivateFontCollection(); if (System.IO.File.Exists(fontFile)) { pfc.AddFontFile(fontFile); ff = pfc.Families[0]; } else ff = new FontFamily("Consolas");
     bool wide = layout == "wide"; float hor = H * 0.665f;
-    float hx = wide ? W * 0.122f : W * 0.5f; Bitmap bmp = null, white = null;
+    float hx = wide ? W * 0.122f : W * 0.5f, vu = u, px = W * 0.878f, cy = H * 0.385f, cr = 262 * u;      // vu: jednostka hologramu, px: os reaktora, cr: jego promien
+    if (compact) { float zone = slot[0] - 13 * u, right = slot[0] + slot[2]; vu = zone * 0.62f / 347; lu = Math.Max(vu, 0.82f * u); hx = zone * 0.53f; px = right + (W - 14 * u - right) / 2; cy = H * 0.42f; cr = 262 * (W - 14 * u - right - 10 * u) / 540; }
+    Bitmap bmp = null, white = null;
     foreach (bool wh in live ? new[] { true, false } : new[] { false }) {
     rnd = new Random(7); anc.Length = 0; bmp = new Bitmap(W, H, PixelFormat.Format32bppRgb); if (wh) white = bmp; g = Graphics.FromImage(bmp); g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAlias; g.Clear(wh ? Color.White : Color.FromArgb(7, 4, 6));
     for (int i = 0; i < (int)(W * hor / 14000); i++) using (var b = new SolidBrush(Red(25 + 110 * Math.Pow(rnd.NextDouble(), 3)))) { float r = (float)(.6 + rnd.NextDouble()) * u; g.FillEllipse(b, (float)rnd.NextDouble() * W, (float)rnd.NextDouble() * hor, r * 2, r * 2); }
     Terrain(hor);
-    if (wide) { Base(hx, H * 0.80f, 190 * u, H * 0.40f, 215 * u); Base(W * 0.878f, H * 0.80f, 190 * u, H * 0.36f, 225 * u); Laptop(hx, H * 0.385f, 10.0 * u, true, 34 * u, W * 0.238f - 32 * u); }
+    if (compact) { Base(hx, H * 0.80f, 190 * vu, H * 0.44f, 215 * vu); Base(px, H * 0.80f, 190 * vu, H * 0.40f, 225 * vu); float keep = u; u = 0.8f * keep; Laptop(hx, cy, 10.0 * vu, true, 23 * keep, slot[0] - 18 * keep); u = keep; }
+    else if (wide) { Base(hx, H * 0.80f, 190 * u, H * 0.40f, 215 * u); Base(px, H * 0.80f, 190 * u, H * 0.36f, 225 * u); Laptop(hx, cy, 10.0 * u, true, 34 * u, W * 0.238f - 32 * u); }
     else if (layout != "desk") { Base(hx, H * 0.84f, 300 * u, H * 0.44f, 330 * u); Laptop(hx, H * 0.43f, 13.2 * u, true, hx - 520 * u, hx + 540 * u); }
     if (slot != null && slot.Length == 4) Slot(slot[0], slot[1], slot[2], slot[3]);
     // ramka HUD jak w tapecie klasycznej
     float ins = 14 * u, arm = 48 * u, th = 3 * u; using (var n = new Pen(Color.FromArgb(255, 100, 18, 15), 1)) g.DrawRectangle(n, ins, ins, W - 2 * ins, H - 2 * ins);
     using (var b = new SolidBrush(Red(235))) for (int c = 0; c < 4; c++) { bool R = c % 2 == 1, B = c >= 2; g.FillRectangle(b, R ? W - ins - arm : ins, B ? H - ins - th : ins, arm, th); g.FillRectangle(b, R ? W - ins - th : ins, B ? H - ins - arm : ins, th, arm); }
     g.Dispose(); }
-    if (live) { Anc("labels", labs.ToArray()); Anc("projL", new PointF(hx, H * 0.80f), new PointF(190 * u, 0)); Anc("projR", new PointF(W * 0.878f, H * 0.80f), new PointF(190 * u, 0)); var pa = Px(bmp); var pb = Px(white); white.Dispose(); int hh = (int)hor + 2; Mask(pa, pb, 0, (int)(slot[0] - 13 * u), hh, outFile + ".maskL.png"); Mask(pa, pb, (int)Math.Ceiling(slot[0] + slot[2] + 13 * u), W, hh, outFile + ".maskR.png"); }
+    if (live) { Anc("labels", labs.ToArray()); Anc("units", new PointF(vu, lu)); Anc("core", new PointF(px, cy), new PointF(cr, 0)); Anc("projL", new PointF(hx, H * 0.80f), new PointF(190 * vu, 0)); Anc("projR", new PointF(px, H * 0.80f), new PointF(190 * vu, 0)); var pa = Px(bmp); var pb = Px(white); white.Dispose(); int hh = (int)hor + 2; Mask(pa, pb, 0, (int)(slot[0] - 13 * u), hh, outFile + ".maskL.png"); Mask(pa, pb, (int)Math.Ceiling(slot[0] + slot[2] + 13 * u), W, hh, outFile + ".maskR.png"); }
     // skladanie: obraz + poswiata + tlo + linie skanowania + winieta + dithering
     var a = Px(bmp); var b1 = Blur(bmp, 2, Math.Max(1, (int)(2 * u))); var b2 = Blur(bmp, 8, Math.Max(2, (int)(3 * u))); var b3 = Blur(bmp, 16, Math.Max(3, (int)(6 * u)));
-    double[] gx = wide ? new[] { hx, W * 0.878 } : new[] { (double)hx }; int sp = Math.Max(3, (int)Math.Round(3 * u));
+    double[] gx = wide ? new[] { (double)hx, (double)px } : new[] { (double)hx }; int sp = Math.Max(3, (int)Math.Round(3 * u));
     for (int y = 0; y < H; y++) { double scan = y % sp == 0 ? 0.80 : 1.0; double hg = Math.Exp(-Math.Pow((y - hor) / (H * 0.055), 2)) * 26;
       for (int x = 0; x < W; x++) { int o = (y * W + x) * 4; double glow = hg; foreach (double c in gx) { double dx = (x - c) / (H * 0.42), dy = (y - H * 0.42) / (H * 0.5); glow += 30 * Math.Exp(-(dx * dx + dy * dy) * 2.2); }
         double vx = (x - W / 2.0) / (W * 0.5), vy = (y - H / 2.0) / (H * 0.5), vig = 1 - 0.28 * Math.Pow(Math.Max(Math.Abs(vx), Math.Abs(vy)), 6);

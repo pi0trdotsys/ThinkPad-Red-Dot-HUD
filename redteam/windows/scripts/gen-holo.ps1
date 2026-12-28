@@ -12,12 +12,13 @@ function A([string]$t) { [void]$sb.Append($t + "`r`n") }
 function Save([string]$n) { $d = Join-Path $SkinsDir $n; New-Item -ItemType Directory -Force $d | Out-Null; [IO.File]::WriteAllText("$d\$n.ini", $sb.ToString(), (New-Object Text.UnicodeEncoding($false, $true))); [void]$sb.Clear() }
 function Head([string]$n, [int]$upd, [string]$info) { A '[Rainmeter]'; A "Update=$upd"; A 'AccurateText=1'; A ''; A '[Metadata]'; A "Name=RedTeam $n"; A 'Author=piotr'; A "Information=$info"; A 'Version=1.0'; A '' }
 
+$uArt, $uLab = $an.units      # jednostka hologramu i jego podpisow (na ekranie 16:9 mniejsze niz $U)
 # ---------- T14s
 $xs = @(); $ys = @()
 foreach ($k in 'bat0', 'bat3', 'pkg') { for ($i = 0; $i -lt 8; $i += 2) { $xs += $an[$k][$i]; $ys += $an[$k][$i + 1] } }
 $f = $an.fan; $r = 3.1; $ax = $f[2] - $f[0]; $ay = $f[3] - $f[1]; $bx = $f[4] - $f[0]; $by = $f[5] - $f[1]
 $ex = $r * [math]::Sqrt($ax * $ax + $bx * $bx); $ey = $r * [math]::Sqrt($ay * $ay + $by * $by)
-$xs += ($f[0] - $ex), ($f[0] + $ex), $an.cpu[0], ($an.cpu[0] + 92 * $U), $an.bat[0]; $ys += ($f[1] - $ey), ($f[1] + $ey), $an.cpu[1], ($an.cpu[1] + 18 * $U), ($an.bat[1] + 18 * $U)
+$xs += ($f[0] - $ex), ($f[0] + $ex), $an.cpu[0], ($an.cpu[0] + 92 * $uLab), $an.bat[0]; $ys += ($f[1] - $ey), ($f[1] + $ey), $an.cpu[1], ($an.cpu[1] + 18 * $uLab), ($an.bat[1] + 18 * $uLab)
 $x0 = [math]::Floor(($xs | Measure-Object -Minimum).Minimum - 8); $y0 = [math]::Floor(($ys | Measure-Object -Minimum).Minimum - 8)
 $w = [math]::Ceiling(($xs | Measure-Object -Maximum).Maximum + 8 - $x0); $h = [math]::Ceiling(($ys | Measure-Object -Maximum).Maximum + 8 - $y0)
 Head 'HoloT14s' 1000 'Zywy hologram: obciazenie ukladu, temperatura (wentylator), bateria'
@@ -34,14 +35,14 @@ function Quad([double[]]$q) { "$(F ($q[0]-$x0)),$(F ($q[1]-$y0)) | LineTo $(F ($
 A '[Chip]'; A 'Meter=Shape'; A 'DynamicVariables=1'; A 'UpdateDivider=2'
 A 'Shape=Path Pkg | Fill Color 255,42,31,(Round(10+[mCPU:]*1.7)) | StrokeWidth 0'
 A 'Shape2=Path Die | Fill Color 255,225,205,(Round(20+[mCPU:]*2.3)) | StrokeWidth 0'
-A "Shape3=Path Pkg | Fill Color 0,0,0,0 | StrokeWidth $(F (7*$U)) | Stroke Color 255,60,40,(Round([mCPU:]*0.9))"
+A "Shape3=Path Pkg | Fill Color 0,0,0,0 | StrokeWidth $(F (7*$uArt)) | Stroke Color 255,60,40,(Round([mCPU:]*0.9))"
 A "Pkg=$(Quad $an.pkg)"; A "Die=$(Quad $an.die)"; A ''
 # wentylator: glowica swiatla z warkoczem biegnaca po 17 lopatkach
 A '[Fan]'; A 'Meter=Shape'; A 'DynamicVariables=1'
 $al = 235, 165, 110, 65, 32
 for ($i = 0; $i -lt 5; $i++) {
   $t = "(([mFan]-$i)*0.369599)"; $p = foreach ($q in @(@(0.9, 0), @(2.9, 0.5))) { $g = "($t+$(F $q[1]))"; "($(F ($f[0]-$x0))+$(F ($q[0]*$ax))*Cos$g+$(F ($q[0]*$bx))*Sin$g),($(F ($f[1]-$y0))+$(F ($q[0]*$ay))*Cos$g+$(F ($q[0]*$by))*Sin$g)" }
-  A "Shape$(if ($i) { $i + 1 })=Line $($p -join ',') | StrokeWidth $(F ((2.6-$i*0.25)*$U)) | Stroke Color 255,$(150-$i*25),$(125-$i*22),$($al[$i])"
+  A "Shape$(if ($i) { $i + 1 })=Line $($p -join ',') | StrokeWidth $(F ((2.6-$i*0.25)*$uArt)) | Stroke Color 255,$(150-$i*25),$(125-$i*22),$($al[$i])"
 }
 A ''
 # bateria: cztery ogniwa wypelniaja sie po kolei, ponizej 20% bursztyn
@@ -52,7 +53,7 @@ for ($i = 0; $i -lt 4; $i++) {
   A "Cell$i=$(F ($q[0]-$x0)),$(F ($q[1]-$y0)) | LineTo ($(F ($q[0]-$x0))+$(F ($q[2]-$q[0]))*$k),($(F ($q[1]-$y0))+$(F ($q[3]-$q[1]))*$k) | LineTo ($(F ($q[6]-$x0))+$(F ($q[4]-$q[6]))*$k),($(F ($q[7]-$y0))+$(F ($q[5]-$q[7]))*$k) | LineTo $(F ($q[6]-$x0)),$(F ($q[7]-$y0)) | ClosePath 1"
 }
 A ''
-A '[sTxt]'; A 'FontFace=JetBrainsMono Nerd Font Mono'; A "FontSize=$(F (9*$U))"; A 'FontColor=#Txt#'; A 'AntiAlias=1'; A 'DynamicVariables=1'; A ''
+A '[sTxt]'; A 'FontFace=JetBrainsMono Nerd Font Mono'; A "FontSize=$(F (9*$uLab))"; A 'FontColor=#Txt#'; A 'AntiAlias=1'; A 'DynamicVariables=1'; A ''
 A '[TxtCpu]'; A 'Meter=String'; A 'MeterStyle=sTxt'; A "X=$(F ($an.cpu[0]-$x0))"; A "Y=$(F ($an.cpu[1]-$y0))"; A 'UpdateDivider=2'; A 'Text=[mCPU:0]% LOAD'; A ''
 A '[TxtBat]'; A 'Meter=String'; A 'MeterStyle=sTxt'; A "X=$(F ($an.bat[0]-$x0))"; A "Y=$(F ($an.bat[1]-$y0))"; A 'UpdateDivider=-1'; A 'Text=[mBat:0]% [mAC]'
 Save 'HoloT14s'; "HoloT14s;$x0;$y0"
@@ -132,7 +133,7 @@ foreach ($s in 'L', 'R') {
   $x0 = if ($s -eq 'L') { 0 } else { $zr }; $zw = if ($s -eq 'L') { $zl } else { $W0 - $zr }; $n = "HoloSky$s"; $dir = Join-Path $SkinsDir $n
   Copy-Item "$wall.mask$s.png" "$dir\mask.png" -Force; $mi = [Drawing.Image]::FromFile("$dir\mask.png"); $zh = $mi.Height; $mi.Dispose()
   $lb = for ($i = 0; $i + 3 -lt $an.labels.Count; $i += 4) { if (($an.labels[$i] -lt $W0 / 2) -eq ($s -eq 'L')) { ($an.labels[$i] - $x0), $an.labels[$i + 1], $an.labels[$i + 2], $an.labels[$i + 3] } }
-  [HoloSky]::Labels = [float[]]@($lb); [HoloSky]::Disc = if ($s -eq 'R') { [float[]]@(($an.projR[0] - $x0), ($H0 * 0.385), (262 * $U)) } else { $null }; [HoloSky]::Shade("$dir\mask.png", $U)
+  [HoloSky]::Labels = [float[]]@($lb); [HoloSky]::Disc = if ($s -eq 'R') { [float[]]@(($an.core[0] - $x0), $an.core[1], $an.core[2]) } else { $null }; [HoloSky]::Shade("$dir\mask.png", $U)
   $sunS, $moonS = [HoloSky]::Sky($dir, $U, $zw, $zh).Split(';') | ForEach-Object { [int]$_ }
   [HoloSky]::City($dir, $U, $zw, $zh, $(if ($s -eq 'L') { -1 } else { 1 }))
   HeadP $n 1000 'Slonce i ksiezyc za gorami; rysuje sie tylko przy zmianie' (Place $x0 0) ''

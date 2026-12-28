@@ -11,6 +11,7 @@ $dir = Join-Path $SkinsDir 'Core'; New-Item -ItemType Directory -Force $dir | Ou
 [HoloCore]::Make($Scale, $dir)
 
 function N([double]$v) { ($v * $Scale).ToString('0.##', $inv) }
+$fk = [math]::Max(1.0, [math]::Min(1.6, 1.0 / $Scale)); function Fs([double]$v) { N ($v * $fk) }      # maly reaktor (ekran 16:9): napisy wzglednie wieksze, zeby byly czytelne
 $px = [int][math]::Round(540 * $Scale); $c = $px / 2
 $sb = New-Object Text.StringBuilder
 function A([string]$t) { [void]$sb.Append($t + "`r`n") }
@@ -51,11 +52,11 @@ A '[sArc]'; A "X=0"; A 'Y=0'; A "W=$px"; A "H=$px"; A 'StartAngle=4.71239'; A 'R
 foreach ($r in $arcs) { A "[Arc$($r[0])]"; A 'Meter=Roundline'; A 'MeterStyle=sArc'; A "MeasureName=$($r[1])"; A "LineStart=$(N $r[3])"; A "LineLength=$(N $r[2])"; A "LineColor=$($r[4])"; A '' }
 A '[ArcSec]'; A 'Meter=Roundline'; A 'MeterStyle=sArc'; A 'MeasureName=mSec'; A 'RotationAngle=6.28319'; A "LineStart=$(N 126)"; A "LineLength=$(N 132)"; A 'LineColor=255,42,31,190'; A ''
 A '[Mask]'; A 'Meter=Image'; A 'ImageName=core-mask.png'; A 'UpdateDivider=-1'; A 'X=0'; A 'Y=0'; A ''
-A '[sTxt]'; A 'FontFace=#FontFace#'; A 'AntiAlias=1'; A 'FontColor=#Hot#'; A 'StringAlign=RightCenter'; A "FontSize=$(N 8.2)"; A "X=$(N 262)"; A ''
+A '[sTxt]'; A 'FontFace=#FontFace#'; A 'AntiAlias=1'; A 'FontColor=#Hot#'; A 'StringAlign=RightCenter'; A "FontSize=$(Fs 8.2)"; A "X=$(N 262)"; A ''
 foreach ($r in $arcs) { A "[Txt$($r[0])]"; A 'Meter=String'; A 'MeterStyle=sTxt'; A "MeasureName=$($r[1])"; A "NumOfDecimals=$($r[6])"; A "Y=$(N (270 - ($r[2] + $r[3]) / 2))"; A "Text=$($r[5])"; A '' }
 A '[sMid]'; A 'FontFace=#FontFace#'; A 'AntiAlias=1'; A 'StringAlign=CenterCenter'; A "X=$(N 270)"; A ''
-A '[Lbl]';   A 'Meter=String'; A 'Group=Lab'; A 'UpdateDivider=-1'; A 'MeterStyle=sMid'; A "Y=$(N 214)"; A "FontSize=$(N 9)"; A 'FontColor=#Red#'; A 'Text=CORE TEMP'; A ''
+A '[Lbl]';   A 'Meter=String'; A 'Group=Lab'; A 'UpdateDivider=-1'; A 'MeterStyle=sMid'; A "Y=$(N 214)"; A "FontSize=$(Fs 9)"; A 'FontColor=#Red#'; A 'Text=CORE TEMP'; A ''
 A '[Temp]';  A 'Meter=String'; A 'MeterStyle=sMid'; A 'MeasureName=mTemp'; A "Y=$(N 266)"; A "FontSize=$(N 40)"; A 'FontColor=#Hot#'; A 'StringStyle=Bold'; A 'StringEffect=Border'; A 'FontEffectColor=255,42,31,90'; A 'NumOfDecimals=0'; A ('Text=%1' + [char]0xB0); A ''
-A '[State]'; A 'Meter=String'; A 'Group=Lab'; A 'UpdateDivider=-1'; A 'MeterStyle=sMid'; A "Y=$(N 322)"; A "FontSize=$(N 9)"; A 'FontColor=#Red#'; A 'Text=NOMINAL'
+A '[State]'; A 'Meter=String'; A 'Group=Lab'; A 'UpdateDivider=-1'; A 'MeterStyle=sMid'; A "Y=$(N 322)"; A "FontSize=$(Fs 9)"; A 'FontColor=#Red#'; A 'Text=NOMINAL'
 [IO.File]::WriteAllText((Join-Path $dir 'Core.ini'), $sb.ToString(), (New-Object Text.UnicodeEncoding($false, $true)))
 "Core: ${px}x$px (skala $($Scale.ToString('0.###', $inv)))"
