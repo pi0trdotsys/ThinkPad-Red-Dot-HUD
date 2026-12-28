@@ -7,7 +7,7 @@
 # Skiny skaluja sie do DPI monitora glownego, ale nie wiecej niz miesci sie na ekranie; stoja na monitorze glownym:
 # Top przy lewej krawedzi, Fetch i Sys przy prawej. Dla kazdego monitora powstaje tapeta w jego rozdzielczosci.
 #   apply-layout.ps1 -Target largest - skiny na najwiekszym monitorze (np. ultrawide); -Target primary - na glownym; -Target 1 - na monitorze Rainmeter @1
-param([switch]$Simulate, [string]$Fake = '', [double]$ForceScale = 0, [switch]$Force, [string]$Target = '')
+param([switch]$Simulate, [string]$Fake = '', [double]$ForceScale = 0, [switch]$Force, [string]$Target = '', [switch]$Again)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $rm = 'C:\Program Files\Rainmeter\Rainmeter.exe'
@@ -58,7 +58,8 @@ public static class Wp {
 '@
 
 # --- monitory
-$mons = foreach ($l in [Mon]::List()) {
+$monList = [Mon]::List(); $monSig = $monList -join ';'
+$mons = foreach ($l in $monList) {
   $p = $l.Split(',')
   $q = $p[0..9] | ForEach-Object { [int]$_ }
   $num = if ($p[10] -match '(\d+)$') { [int]$Matches[1] } else { 0 }
@@ -134,6 +135,14 @@ $stateFile = Join-Path $root 'layout-state.json'
 $st = $null
 if (Test-Path $stateFile) { try { $st = Get-Content $stateFile -Raw | ConvertFrom-Json } catch { } }
 
+# --- profil dock/mobile (plan zasilania, skin Top, uklad komorebi), przed skinami, zeby Top pojawil sie od razu; nie dotyczy trybow testowych
+function ProfileMode { try { (Get-Content (Join-Path $root 'profile-state.json') -Raw -ErrorAction Stop | ConvertFrom-Json).mode } catch { '' } }
+if (-not $Fake) {
+  $was = ProfileMode; & (Join-Path $root 'profile.ps1') -Quiet
+  # Rainmeter pomija pozycje niezaladowanego skina, wiec ustawiamy ja dopiero po wlaczeniu
+  if ((ProfileMode) -eq 'dock' -and $was -ne 'dock') { Start-Sleep 1; & $rm '!SetWindowPosition' "$($pos.Top[0])$at" "$($pos.Top[1])$at" '0' '0' 'RedTeam\Top' }
+}
+
 # --- skiny
 if ($Force -or $ForceScale -gt 0 -or -not $st -or $st.skin -ne $skinKey) {
   & (Join-Path $root 'scale-skins.ps1') -Scale $s | Out-Null
@@ -185,10 +194,5 @@ if ($Force -or -not $st -or $st.wp -ne $wpKey) {
 @{ skin = $skinDone; wp = $wpDone; updated = (Get-Date).ToString('s') } | ConvertTo-Json | Set-Content $stateFile -Encoding ASCII
 'Uklad zastosowany: skala {0}' -f $s.ToString('0.##', $inv)
 
-# --- profil dock/mobile (plan zasilania, skin Top, uklad komorebi); nie dotyczy trybow testowych
-function ProfileMode { try { (Get-Content (Join-Path $root 'profile-state.json') -Raw -ErrorAction Stop | ConvertFrom-Json).mode } catch { '' } }
-if (-not $Simulate -and -not $Fake) {
-  $was = ProfileMode; & (Join-Path $root 'profile.ps1') -Quiet
-  # profil dock dopiero teraz wlaczyl Top, a Rainmeter pomija pozycje niezaladowanego skina, wiec ustawiamy ja ponownie
-  if ((ProfileMode) -eq 'dock' -and $was -ne 'dock') { Start-Sleep 2; & $rm '!SetWindowPosition' "$($pos.Top[0])$at" "$($pos.Top[1])$at" '0' '0' 'RedTeam\Top' }
-}
+# --- monitor podlaczony albo odlaczony w trakcie pracy: popraw uklad od razu, nie dopiero za minute
+if (-not $Again -and -not $Fake -and ([Mon]::List() -join ';') -ne $monSig) { & $PSCommandPath -Again }
