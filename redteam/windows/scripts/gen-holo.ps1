@@ -152,8 +152,8 @@ foreach ($s in 'L', 'R') {
   A '[Dusk]'; A 'Meter=Image'; A 'MeterStyle=sSky'; A 'ImageName=dusk.png'; A "ImageAlpha=(0+[sDusk$s])"; A ''
   # miasto: sylwetki zawsze, okna w trzech partiach i neony po zmroku
   A '[City]'; A 'Meter=Image'; A 'Container=Mask'; A 'UpdateDivider=-1'; A 'ImageName=city.png'; A ''
-  A '[Neon]'; A 'Meter=Image'; A 'MeterStyle=sSky'; A 'ImageName=neon.png'; A 'ImageAlpha=(Clamp((0+[sCity])*1.25,0,1)*255)'; A ''
   foreach ($q in 0, 1, 2) { A "[Lit$q]"; A 'Meter=Image'; A 'MeterStyle=sSky'; A "ImageName=lit$q.png"; A "ImageAlpha=(Clamp((0+[sCity])-$q,0,1)*255)"; A '' }
+  A '[Neon]'; A 'Meter=Image'; A 'MeterStyle=sSky'; A 'ImageName=neon.png'; A 'ImageAlpha=(Clamp((0+[sCity])*1.25,0,1)*255)'; A ''
   # orbita: ten sam wzor co w sondzie (Place)
   $op = for ($i = 0; $i -le 24; $i++) { $ox = $x0 + $zw * $i / 24; "$(F ($ox - $x0)),$(F ($H0 * (0.064 + 0.016 * [math]::Pow(2 * $ox / $W0 - 1, 4))))" }
   A '[Orbit]'; A 'Meter=Shape'; A 'Container=Mask'; A 'UpdateDivider=-1'; A "Shape=Path P | StrokeWidth $(F (1.2 * $U)) | Stroke Color 255,90,80,120 | Fill Color 0,0,0,0 | StrokeDashes 3,5"; A "P=$($op -join ' | LineTo ')"; A ''
