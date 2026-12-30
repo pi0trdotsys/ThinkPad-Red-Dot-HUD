@@ -63,9 +63,10 @@ $gMobile = New-RtScheme 'RedTeam Mobile' {
   powercfg /setacvalueindex $g $SUB $BOOST 1   | Out-Null   # zasilacz: boost wlaczony, bez agresji
   powercfg /setacvalueindex $g $SUB $MAXP 100  | Out-Null
   powercfg /setacvalueindex $g $SUB $EPP 50    | Out-Null
-  powercfg /setdcvalueindex $g $SUB $BOOST 0   | Out-Null   # bateria: boost wylaczony = chlodniej i dluzej
-  powercfg /setdcvalueindex $g $SUB $MAXP 85   | Out-Null
-  powercfg /setdcvalueindex $g $SUB $EPP 75    | Out-Null
+  # bateria: pelna szybkosc jak w RedTeam Dock; chlodniej i dluzej, ale o polowe wolniej (1,35 zamiast 2,7 GHz): boost 0, max 85, EPP 75
+  powercfg /setdcvalueindex $g $SUB $BOOST 1   | Out-Null
+  powercfg /setdcvalueindex $g $SUB $MAXP 100  | Out-Null
+  powercfg /setdcvalueindex $g $SUB $EPP 50    | Out-Null
   powercfg /setdcvalueindex $g $VID $DISP 180  | Out-Null
   powercfg /setacvalueindex $g $VID $DISP 600  | Out-Null
 }
