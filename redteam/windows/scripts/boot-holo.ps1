@@ -3,7 +3,7 @@
 param([switch]$NoWait, [int]$OffsetX = 0)   # OffsetX: przesuniecie okna (test poza ekranem)
 $inv = [Globalization.CultureInfo]::InvariantCulture
 $rm = 'C:\Program Files\Rainmeter\Rainmeter.exe'
-$skins = Join-Path $env:USERPROFILE 'OneDrive\Dokumenty\Rainmeter\Skins\RedTeam'
+$skins = Join-Path $env:USERPROFILE 'Documents\Rainmeter\Skins\RedTeam'
 if (-not (Test-Path "$skins\Core\core-bg.png")) { exit 1 }
 if (-not $NoWait) { for ($i = 0; $i -lt 40 -and -not (Get-Process Rainmeter -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }; Start-Sleep 4 }
 if (-not (Get-Process Rainmeter -ErrorAction SilentlyContinue)) { exit 1 }

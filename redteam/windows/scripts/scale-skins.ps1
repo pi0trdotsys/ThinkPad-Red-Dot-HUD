@@ -5,7 +5,7 @@ param([double]$Scale = 1.5)
 $ErrorActionPreference = 'Stop'
 $inv  = [Globalization.CultureInfo]::InvariantCulture
 $base = Join-Path $PSScriptRoot 'skin-base'
-$skins = 'C:\Users\piotr\OneDrive\Dokumenty\Rainmeter\Skins\RedTeam'
+$skins = 'C:\Users\piotr\Documents\Rainmeter\Skins\RedTeam'
 
 function ScaleN([double]$v) { [string][math]::Round($v * $Scale) }
 function Num([string]$t) { [double]::Parse($t, $inv) }

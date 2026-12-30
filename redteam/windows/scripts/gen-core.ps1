@@ -1,6 +1,6 @@
 # Buduje skin Rainmeter RedTeam\Core (reaktor: temperatura, taktowanie, GPU, dysk I/O, procesy). Uzycie: gen-core.ps1 -Scale 1.333
 # Odswiezanie raz na sekunde, bez uruchamiania zewnetrznych procesow.
-param([double]$Scale = 1.333, [string]$SkinsDir = 'C:\Users\piotr\OneDrive\Dokumenty\Rainmeter\Skins\RedTeam')
+param([double]$Scale = 1.333, [string]$SkinsDir = 'C:\Users\piotr\Documents\Rainmeter\Skins\RedTeam')
 $ErrorActionPreference = 'Stop'
 $inv = [Globalization.CultureInfo]::InvariantCulture
 if ($PSVersionTable.PSEdition -eq 'Core') {

@@ -2,7 +2,7 @@
 # HoloSkyL/R (slonce, ksiezyc), HoloRainL/R (opady), HoloAudio i HoloPulseL/C/R (muzyka). Opady i muzyka sa zaladowane tylko wtedy, gdy trwaja.
 # Wspolrzedne daje renderer tapety (plik .png.txt). Wynik: "nazwa;x;y" dla apply-layout.ps1.
 # Oszczednie: male okna, a zegar i bateria rysuja sie tylko przy zmianie wartosci.
-param([Parameter(Mandatory)][string]$Anchors, [double]$U = 1.3333, [int]$ScreenW = 3440, [int]$ScreenH = 1440, [string]$At = '', [int]$OffX = 0, [int]$OffY = 0, [switch]$NoRain, [string]$SkinsDir = 'C:\Users\piotr\OneDrive\Dokumenty\Rainmeter\Skins\RedTeam')
+param([Parameter(Mandatory)][string]$Anchors, [double]$U = 1.3333, [int]$ScreenW = 3440, [int]$ScreenH = 1440, [string]$At = '', [int]$OffX = 0, [int]$OffY = 0, [switch]$NoRain, [string]$SkinsDir = 'C:\Users\piotr\Documents\Rainmeter\Skins\RedTeam')
 $ErrorActionPreference = 'Stop'
 $ci = [Globalization.CultureInfo]::InvariantCulture
 $an = @{}; foreach ($l in [IO.File]::ReadAllLines($Anchors)) { $k, $v = $l.Split('='); $an[$k] = [double[]]($v.Split(',') | ForEach-Object { [double]::Parse($_, $ci) }) }
@@ -64,7 +64,7 @@ Add-Type -Path "$PSScriptRoot\holo\HoloDigits.cs", "$PSScriptRoot\holo\Sun.cs" -
 $cf = "$PSScriptRoot\hud-city.txt"; if (-not (Test-Path $cf)) { [IO.File]::WriteAllText($cf, 'WARSAW;52.23;21.01') }; $city = [IO.File]::ReadAllText($cf).Trim().Split(';')
 $top = $an.clock[1]; $free = $an.clock[3] - $top; $cw = [int](1160 * $U); $ch = [int]$free; $mid = $cw / 2; $dw = [int](420 * $U)
 $dh = [math]::Min(72 * $U, $free * 0.42); $c1, $gh, $pad, $c2 = [HoloDigits]::Make($dir, $dh, $U, "$env:LOCALAPPDATA\Microsoft\Windows\Fonts\JetBrainsMonoNerdFontMono-Regular.ttf", $dw, [double]::Parse($city[1], $ci), [double]::Parse($city[2], $ci)).Split(';') | ForEach-Object { [int]$_ }
-$adv = $c1 - 2 * $pad + 11 * $U; $cadv = 30 * $U; $tot = 4 * $adv + $cadv; $gy = 4 * $U; $yMid = $gy + $gh / 2; $yRul = $gy + $gh + 1 * $U; $side = $tot / 2 + 34 * $U
+$adv = $c1 - 2 * $pad + 11 * $U; $cadv = 30 * $U; $tot = 4 * $adv + $cadv; $gy = 4 * $U + [math]::Max(0, [math]::Min(20 * $U, ($free - $gh - 60 * $U) * 0.3)); $sm = $(if ($U -lt 1.2) { 11.5 } else { 10.5 }); $yMid = $gy + $gh / 2; $yRul = $gy + $gh + 1 * $U; $side = $tot / 2 + 34 * $U
 Head 'HoloClock' 1000 'Zegar jako hologram: rysuje sie raz na minute i przy zmianie stanu komputera'
 A '[Variables]'; A 'Hide=99'; A ''
 A '[mTime]'; A 'Measure=Time'; A 'Format=%H%M'; A ''
@@ -100,11 +100,11 @@ A '[Now]'; A 'Meter=Shape'; A 'Group=Min'; A 'DynamicVariables=1'; A 'UpdateDivi
 A "Shape=Ellipse $nx,$ny,$(F (7 * $U)) | Fill Color 255,42,31,70 | StrokeWidth 0"; A "Shape2=Ellipse $nx,$ny,$(F (2.6 * $U)) | Fill Color 255,232,222 | StrokeWidth 0"; A ''
 A '[sT]'; A 'FontFace=JetBrainsMono Nerd Font Mono'; A 'AntiAlias=1'; A 'StringCase=Upper'; A 'UpdateDivider=-1'; A 'DynamicVariables=1'; A ''
 $g1 = F ($yMid - 11 * $U); $g2 = F ($yMid + 12 * $U)
-foreach ($r in @(@('W1', 'Right', -1, $g1, 14, '255,214,200', '[mWd]', 'Min'), @('W2', 'Right', -1, $g2, 10.5, '255,110,90', '[mDt]', 'Min'), @('S1', 'Left', 1, $g1, 14, '255,214,200', '[mS1]', 'Stat'), @('S2', 'Left', 1, $g2, 10.5, '255,110,90', '[mS2]', 'Stat'))) {
+foreach ($r in @(@('W1', 'Right', -1, $g1, 14, '255,214,200', '[mWd]', 'Min'), @('W2', 'Right', -1, $g2, $sm, '255,128,108', '[mDt]', 'Min'), @('S1', 'Left', 1, $g1, 14, '255,214,200', '[mS1]', 'Stat'), @('S2', 'Left', 1, $g2, $sm, '255,128,108', '[mS2]', 'Stat'))) {
   A "[$($r[0])]"; A 'Meter=String'; A 'MeterStyle=sT'; A "Group=$($r[7])"; A "StringAlign=$($r[1])Center"; A "X=$(F ($mid + $r[2] * ($side + 12 * $U)))"; A "Y=$($r[3])"; A "FontSize=$(F ($r[4] * 0.75 * $U))"; A "FontColor=$($r[5])"; A "Text=$($r[6])"; if ($r[4] -gt 12) { A 'StringStyle=Bold' }; A '' }
 # swiat: pogoda po lewej, GitHub po prawej; kolor podaje sonda (blekit = swieze, szary = zapisane, bursztyn = problem)
 $out = $side + 196 * $U
-foreach ($r in @(@('Wt', 'Right', -1, $g1, 14, 'mWc', 'mWt'), @('Ws', 'Right', -1, $g2, 10.5, 'mWd1', 'mWs'), @('Gt', 'Left', 1, $g1, 14, 'mGc', 'mGt'), @('Gs', 'Left', 1, $g2, 10.5, 'mGd', 'mGs'))) {
+foreach ($r in @(@('Wt', 'Right', -1, $g1, 14, 'mWc', 'mWt'), @('Ws', 'Right', -1, $g2, $sm, 'mWd1', 'mWs'), @('Gt', 'Left', 1, $g1, 14, 'mGc', 'mGt'), @('Gs', 'Left', 1, $g2, $sm, 'mGd', 'mGs'))) {
   A "[$($r[0])]"; A 'Meter=String'; A 'MeterStyle=sT'; A 'Group=World'; A "StringAlign=$($r[1])Center"; A "X=$(F ($mid + $r[2] * ($out + 12 * $U)))"; A "Y=$($r[3])"; A "FontSize=$(F ($r[4] * 0.75 * $U))"; A "FontColor=[$($r[5])]"; A "Text=[$($r[6])]"; if ($r[4] -gt 12) { A 'StringStyle=Bold' }; A '' }
 A '[Side2]'; A 'Meter=Shape'; A 'Group=World'; A 'DynamicVariables=1'; A 'UpdateDivider=-1'; $k = 0
 foreach ($s in -1, 1) { $sx = $mid + $s * $out; $k++; A "Shape$(if ($k -gt 1) { $k })=Line $(F $sx),$(F ($yMid - 24 * $U)),$(F $sx),$(F ($yMid + 24 * $U)) | StrokeWidth $(F (1.6 * $U)) | Stroke Color [$(if ($s -lt 0) { 'mWd1' } else { 'mGd' })]" }
@@ -113,7 +113,11 @@ A '[Side]'; A 'Meter=Shape'; A 'UpdateDivider=-1'; $k = 0
 foreach ($s in -1, 1) { $sx = $mid + $s * $side; foreach ($q in @(@(0, -24, 0, 24), @(0, -24, 8, -24), @(0, 24, 8, 24))) { $k++; A "Shape$(if ($k -gt 1) { $k })=Line $(F ($sx + $s * $q[0] * $U)),$(F ($yMid + $q[1] * $U)),$(F ($sx + $s * $q[2] * $U)),$(F ($yMid + $q[3] * $U)) | StrokeWidth $(F (1.6 * $U)) | Stroke Color 255,42,31,210" } }
 A ''
 A '[Phrase]'; A 'Meter=String'; A 'MeterStyle=sT'; A 'StringAlign=CenterCenter'; A "X=$(F $mid)"; A "Y=$(F ($yRul + 43 * $U))"; A "FontSize=$(F (9.5 * $U))"; A 'FontColor=255,150,128'; A 'Text=[mPhr]'; A 'InlineSetting=Color | 0,0,0,0'; A 'InlinePattern=(?<=^.{#Hide#}).*$'
-Save 'HoloClock'; "HoloClock;$([int]($an.clock[0]-$cw/2));$([int]$top)"
+# klikalne pola: prawie przezroczyste tlo, po najechaniu podswietlenie takie jak w doku
+foreach ($r in @(@('HitW', ($mid - $out - 164 * $U), 160, 'https://meteo.imgw.pl/', 'Prognoza IMGW'), @('HitS', ($mid + $side + 4 * $U), 186, 'taskmgr.exe', "Mened$([char]0x17C)er zada$([char]0x144)"), @('HitG', ($mid + $out + 4 * $U), 160, 'https://github.com/pulls', 'Twoje pull requesty'))) {
+  A "[$($r[0])]"; A 'Meter=Image'; A 'UpdateDivider=-1'; A "X=$([int]$r[1])"; A "Y=$([int]($yMid - 26 * $U))"; A "W=$([int]($r[2] * $U))"; A "H=$([int](52 * $U))"; A 'SolidColor=0,0,0,1'; A "ToolTipText=$($r[4])"
+  A "MouseOverAction=[!SetOption $($r[0]) SolidColor `"160,220,238,34`"][!UpdateMeter $($r[0])][!Redraw]"; A "MouseLeaveAction=[!SetOption $($r[0]) SolidColor `"0,0,0,1`"][!UpdateMeter $($r[0])][!Redraw]"; A "LeftMouseUpAction=[`"$($r[3])`"]"; A '' }
+Save 'HoloClock';"HoloClock;$([int]($an.clock[0]-$cw/2));$([int]$top)"
 
 # ---------- niebo, pogoda i muzyka: skiny same ustawiaja sie na miejscu
 Add-Type -Path "$PSScriptRoot\holo\HoloSky.cs" -ReferencedAssemblies System.Drawing

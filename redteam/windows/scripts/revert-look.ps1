@@ -1,5 +1,5 @@
 ﻿# Cofa zmiany wyglądu Windows: poprzednia tapeta, przezroczystość włączona, brak akcentu na pasku zadań.
-$old = 'C:\Users\piotr\OneDrive\Obrazy\Screenshots\Zrzut ekranu 2026-09-13 204657.png'
+$old = 'C:\Users\piotr\Pictures\Screenshots\Zrzut ekranu 2026-09-13 204657.png'
 $p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 Set-ItemProperty $p -Name EnableTransparency -Value 1 -Type DWord
 Set-ItemProperty $p -Name ColorPrevalence    -Value 0 -Type DWord

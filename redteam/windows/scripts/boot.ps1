@@ -4,7 +4,7 @@
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 try { if ((Get-Content (Join-Path $root 'theme-state.json') -Raw -ErrorAction Stop | ConvertFrom-Json).theme -eq 'holo') { & (Join-Path $root 'boot-holo.ps1') -NoWait:$NoWait; exit } } catch { }   # motyw holo ma wlasna sekwencje
 $rm = 'C:\Program Files\Rainmeter\Rainmeter.exe'
-$skinDir = Join-Path $env:USERPROFILE 'OneDrive\Dokumenty\Rainmeter\Skins\RedTeam\Boot'
+$skinDir = Join-Path $env:USERPROFILE 'Documents\Rainmeter\Skins\RedTeam\Boot'
 if (-not (Test-Path $skinDir)) { $skinDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Rainmeter\Skins\RedTeam\Boot' }
 if (-not $NoWait) { for ($i = 0; $i -lt 40 -and -not (Get-Process Rainmeter -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }; Start-Sleep 4 }
 if (-not (Get-Process Rainmeter -ErrorAction SilentlyContinue)) { exit 1 }
