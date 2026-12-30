@@ -114,7 +114,7 @@ $wpKey = ($mons | ForEach-Object { '{0},{1},{2}x{3}' -f $_.L, $_.T, $_.W, $_.H }
 # --- motyw (theme.ps1): holo dodaje tapete 3D i skin Core w wolnym pasie po prawej (ultrawide oraz 16:9 od 1600 px)
 $coreS = 0
 if ($theme -eq 'holo') {
-  $skinKey += '|holo11'; $wpKey += '|holo8'
+  $skinKey += '|holo12'; $wpKey += '|holo9'
   $zoneL = $x2 + $rightW; $zoneW = $prim.W - 14 * $prim.H / 1080 - $zoneL
   if ($full) { $coreS = [math]::Min($prim.H / 1080.0, ($zoneW - $(if ($ultra) { 40 } else { 10 * $prim.H / 1080 })) / 540.0); if ($coreS -lt 0.55) { $coreS = 0 } }
 }
@@ -127,7 +127,7 @@ if ($Simulate) {
 }
 
 # tapeta holo: na monitorze ze skinami ma miejsce na panele (Slot), a na ultrawide takze plik .txt ze wspolrzednymi dla skinow na hologramie
-function HoloPath([int]$w, [int]$h) { $tag = if ($w -eq $prim.W -and $h -eq $prim.H) { '-s' + $s.ToString('0.##', $inv) } else { '' }; Join-Path $root "wallpapers\holo8-${w}x${h}$tag.png" }
+function HoloPath([int]$w, [int]$h) { $tag = if ($w -eq $prim.W -and $h -eq $prim.H) { '-s' + $s.ToString('0.##', $inv) } else { '' }; Join-Path $root "wallpapers\holo9-${w}x${h}$tag.png" }
 function HoloImage([int]$w, [int]$h) {
   $img = HoloPath $w $h; $slot = ''
   if ($w -eq $prim.W -and $h -eq $prim.H) { $slot = "$x1,$my,$($x2 + $rightW - $x1),$($fetchH + $gap + [int][math]::Round(232 * $s))" }
@@ -157,10 +157,10 @@ if ($Force -or $ForceScale -gt 0 -or -not $st -or $st.skin -ne $skinKey) {
   }
   foreach ($n in 'Fetch', 'Top', 'Sys') { & $rm '!Refresh' "RedTeam\$n"; Start-Sleep -Milliseconds 700 }
   Start-Sleep 1
-  foreach ($e in $pos.GetEnumerator()) { & $rm '!SetWindowPosition' "$($e.Value[0])$at" "$($e.Value[1])$at" '0' '0' "RedTeam\$($e.Key)"; Start-Sleep -Milliseconds 300 }
+  foreach ($e in $pos.GetEnumerator()) { & $rm '!SetWindowPosition' "$($e.Value[0])$at" "$($e.Value[1])$at" '0' '0' "RedTeam\$($e.Key)"; & $rm '!Draggable' $(if ($theme -eq 'holo') { '0' } else { '1' }) "RedTeam\$($e.Key)"; Start-Sleep -Milliseconds 300 }
   if ($theme -eq 'holo') {
     if ($coreS -gt 0) {
-      $coreIni = Join-Path $env:USERPROFILE 'OneDrive\Dokumenty\Rainmeter\Skins\RedTeam\Core\Core.ini'; $isNew = -not (Test-Path $coreIni) -or -not (Test-Path (Join-Path $root 'live-installed.txt'))
+      $coreIni = Join-Path $env:USERPROFILE 'Documents\Rainmeter\Skins\RedTeam\Core\Core.ini'; $isNew = -not (Test-Path $coreIni) -or -not (Test-Path (Join-Path $root 'live-installed.txt'))
       & (Join-Path $root 'gen-core.ps1') -Scale $coreS | Out-Null
       if (-not $isNew) { $isNew = (Get-Content (Join-Path $root 'live-installed.txt') -Raw) -notmatch 'HoloTraf' }
       if ($isNew) { & $rm '!RefreshApp'; Start-Sleep 4; Set-Content (Join-Path $root 'live-installed.txt') 'Core, HoloT14s, HoloClock, HoloSky, HoloTraf' }
@@ -168,9 +168,9 @@ if ($Force -or $ForceScale -gt 0 -or -not $st -or $st.skin -ne $skinKey) {
       foreach ($e in @($liveSkins | Where-Object { $_ -like 'HoloSky*' })) { $n = $e.Split(';')[0]; & $rm '!ActivateConfig' "RedTeam\$n" "$n.ini"; & $rm '!Refresh' "RedTeam\$n"; & $rm '!WriteKeyValue' "RedTeam\$n" 'LoadOrder' '5' "$env:APPDATA\Rainmeter\Rainmeter.ini"; Start-Sleep -Milliseconds 400 }
       & $rm '!ActivateConfig' 'RedTeam\Core' 'Core.ini'; & $rm '!Refresh' 'RedTeam\Core'; Start-Sleep -Milliseconds 700
       $cw = 540 * $coreS; $cx = [int]($zoneL + ($zoneW - $cw) / 2); $cy = [int]($prim.H * $(if ($ultra) { 0.385 } else { 0.42 }) - $cw / 2)
-      & $rm '!SetWindowPosition' "$cx$at" "$cy$at" '0' '0' 'RedTeam\Core'; & $rm '!ZPos' '-2' 'RedTeam\Core'
+      & $rm '!SetWindowPosition' "$cx$at" "$cy$at" '0' '0' 'RedTeam\Core'; & $rm '!ZPos' '-2' 'RedTeam\Core'; & $rm '!Draggable' '0' 'RedTeam\Core'
       foreach ($e in @($liveSkins | Where-Object { $_ -notlike 'HoloSky*' })) { $n, $lx, $ly = $e.Split(';'); & $rm '!ActivateConfig' "RedTeam\$n" "$n.ini"; & $rm '!Refresh' "RedTeam\$n"; Start-Sleep -Milliseconds 500
-        & $rm '!SetWindowPosition' "$lx$at" "$ly$at" '0' '0' "RedTeam\$n"; & $rm '!ZPos' '-2' "RedTeam\$n"; & $rm '!ClickThrough' '1' "RedTeam\$n"; & $rm '!Draggable' '0' "RedTeam\$n" }
+        & $rm '!SetWindowPosition' "$lx$at" "$ly$at" '0' '0' "RedTeam\$n"; & $rm '!ZPos' '-2' "RedTeam\$n"; & $rm '!ClickThrough' $(if ($n -eq 'HoloClock') { '0' } else { '1' }) "RedTeam\$n"; & $rm '!Draggable' '0' "RedTeam\$n" }
       foreach ($n in 'HoloSkyL', 'HoloSkyR') { & $rm '!ZPos' '-2' "RedTeam\$n" }      # niebo na samym spodzie
     } else { foreach ($n in 'Core', 'HoloT14s', 'HoloClock', 'HoloSkyL', 'HoloSkyR', 'HoloRainL', 'HoloRainR', 'HoloRainL2', 'HoloRainR2', 'HoloAudio', 'HoloPulseL', 'HoloPulseC', 'HoloPulseR', 'HoloTrafL', 'HoloTrafR') { & $rm '!DeactivateConfig' "RedTeam\$n" } }
   }

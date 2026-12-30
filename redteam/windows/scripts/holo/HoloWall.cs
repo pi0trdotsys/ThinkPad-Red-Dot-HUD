@@ -93,10 +93,9 @@ public static class HoloWall {
       }
     // smugi swiatla w dolinie
     double[] lane = { -3.4, -2.3, 2.3, 3.4 };
-    for (int k = 0; k < lane.Length; k++) for (int s = 0; s < 5; s++) {
+    if (!live) for (int k = 0; k < lane.Length; k++) for (int s = 0; s < 5; s++) {      // w ukladzie z zegarem zostawala jedna przypadkowa kreska
       double z1 = 4.2 + Hash(k + 3, s) * 26, z2 = z1 * (1.12 + 0.3 * Hash(s, k + 11));
       var a = new PointF((float)(cx + f * lane[k] * st / z1), (float)(hor + f * cam / z1)); var b = new PointF((float)(cx + f * lane[k] * st / z2), (float)(hor + f * cam / z2));
-      if (live && b.Y < H * 0.81) continue;      // nie przecinaj zegara
       using (var n = new Pen(k < 2 ? Red(230) : Hot(200), (float)Math.Max(1.2, 14 * u / z1))) { n.StartCap = LineCap.Round; n.EndCap = LineCap.Round; g.DrawLine(n, a, b); }
     }
   }

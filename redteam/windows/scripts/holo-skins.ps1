@@ -10,7 +10,7 @@ function Opt([string]$t, [string]$sec, [hashtable]$o) {      # zmienia (albo dop
   [regex]::Replace($t, (SecRx $sec), { param($m) $x = $m.Value.TrimEnd()
     foreach ($k in $o.Keys) { $v = "$k=$($o[$k])"; $rx = "(?m)^$k=[^\r\n]*"; $x = if ($x -match $rx) { [regex]::Replace($x, $rx, { param($q) $v }) } else { "$x`r`n$v" } }; $x + "`r`n`r`n" })
 }
-$skins = 'C:\Users\piotr\OneDrive\Dokumenty\Rainmeter\Skins\RedTeam'
+$skins = 'C:\Users\piotr\Documents\Rainmeter\Skins\RedTeam'
 # sonda danych: kompilacja przy pierwszym uruchomieniu i po zmianie zrodla
 $exe = "$PSScriptRoot\hud-probe.exe"; $src = "$PSScriptRoot\holo\HudProbe.cs", "$PSScriptRoot\holo\Sun.cs"
 if (-not (Test-Path $exe) -or (Get-Item $exe).LastWriteTime -lt (Get-Item $src | Measure-Object LastWriteTime -Maximum).Maximum) { & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" -nologo -optimize+ -target:winexe -platform:x64 "-out:$exe" $src | Out-Null }
@@ -87,6 +87,26 @@ foreach ($n in 'Top', 'Fetch', 'Sys') {
     $t = Opt $t 'GraphNet' @{ LineColor = '160,220,238'; LineColor2 = '84,140,162'; X = (P 16); Y = (P $gy); W = (P 628); H = (P (196 - $gy)) }
     if ($Live) { foreach ($q in @(@('LblDisk', 88), @('TxtDisk', 88), @('BarDisk', 91))) { $t = Opt $t $q[0] @{ Y = (P $q[1]) } } }
     $t = $t -replace '(?m)^Update=1000', 'Update=2000' -replace '(?m)^UpdateRate=600', 'UpdateRate=300'
+  }
+  # czytelnosc: numery watkow i dolne procesy byly za ciemne na szkle
+  if ($n -eq 'Top') {
+    foreach ($i in 1..16) { $t = Opt $t "LblC$i" @{ FontColor = '214,74,62' } }
+    $t = [regex]::Replace($t, '(!SetOption "?LblC\d+"? FontColor "?)(?:#Dim#|165,28,24)', { param($m) $m.Groups[1].Value + '214,74,62' })
+    $k = 4; foreach ($c in '222,70,60', '214,80,70', '206,88,78', '200,94,86', '194,100,92') { foreach ($q in 'ProcN', 'ProcM') { $t = Opt $t "$q$k" @{ FontColor = $c } }; $k++ }
+  }
+  # zamiast atrap _ [ ] x: podpis programu, ktory naprawde sie otwiera; podswietlenie takie jak w doku
+  $go = @{ Top = 'taskmgr', 'taskmgr.exe', 'Menedżer zadań'; Fetch = 'github', 'https://github.com/pi0trdotsys', 'Twój profil na GitHubie'; Sys = 'settings', 'ms-settings:', 'Ustawienia Windows' }[$n]
+  $t = Opt $t 'MeterButtons' @{ Text = "$($go[0]) $([char]0x2197)"; FontColor = '224,96,84' }
+  $hits = @(, @('HitGo', "(#W#-$(P 112))", (P 3), (P 108), (P 20), $go[1], $go[2]))
+  if ($n -eq 'Sys') {
+    foreach ($q in @(@('LblWsl', '"wt.exe" -p Debian', 'Terminal Debian'), @('LblDisk', 'ms-settings:storagesense', 'Pamięć i miejsce na dysku'), @('LblGNet', 'ms-settings:network', 'Ustawienia sieci'))) {
+      $y = [int][double][regex]::Match([regex]::Match($t, (SecRx $q[0])).Value, '(?m)^Y=([\d.]+)').Groups[1].Value
+      $hits += , @("Hit$($q[0].Substring(3))", (P 8), ($y - (P 4)), "(#W#-$(P 16))", (P 23), $q[1], $q[2])
+    }
+  }
+  foreach ($q in $hits) {
+    $run = if ($q[5].StartsWith('"')) { $q[5] } else { "`"$($q[5])`"" }; $paint = { param($c) "[!SetOption $($q[0]) SolidColor `"$c`"][!UpdateMeter $($q[0])][!Redraw]" }
+    $t = $t.TrimEnd() + "`r`n`r`n" + ("[$($q[0])]", 'Meter=Image', 'UpdateDivider=-1', "X=$($q[1])", "Y=$($q[2])", "W=$($q[3])", "H=$($q[4])", 'SolidColor=0,0,0,1', "ToolTipText=$($q[6])", "MouseOverAction=$(& $paint '160,220,238,34')", "MouseLeaveAction=$(& $paint '0,0,0,1')", "LeftMouseUpAction=[$run]" -join "`r`n")
   }
   $a = 26; $w = 3
   $c = @('0,0,{0},{1}', '0,0,{1},{0}', '(#W#-{0}),0,{0},{1}', '(#W#-{1}),0,{1},{0}', '0,(#H#-{1}),{0},{1}', '0,(#H#-{0}),{1},{0}', '(#W#-{0}),(#H#-{1}),{0},{1}', '(#W#-{1}),(#H#-{0}),{1},{0}')
