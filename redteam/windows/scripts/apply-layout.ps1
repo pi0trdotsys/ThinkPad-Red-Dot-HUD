@@ -1,5 +1,5 @@
 ﻿# Dopasowuje skiny Rainmeter RedTeam i tapete do biezacych monitorow (rozszerzanie ekranu, zmiana rozdzielczosci / skalowania).
-# Wolany przez skin RedTeam\Watch (przy zmianie ekranow i co 60 s), mozna tez recznie:
+# Wolany przez skin RedTeam\Watch (przy zmianie ekranow i co 10 min), mozna tez recznie:
 #   apply-layout.ps1                 - dopasuj, jesli cos sie zmienilo
 #   apply-layout.ps1 -Force          - dopasuj zawsze
 #   apply-layout.ps1 -Simulate -Fake 1366,768,96   - tylko wylicz uklad dla udawanego monitora glownego (szer,wys,dpi)
